@@ -59,6 +59,9 @@
     CACTUS: 46,
     SPRUCE_LOG: 47,
     SPRUCE_LEAVES: 48,
+    // Gerçek kapı & kırmızı yatak
+    DOOR_OPEN: 49,
+    BED_RED: 50,
   };
 
   // Doku atlasındaki 16x16 tile indeksleri (16 sütun x 5 satır = 80 tile)
@@ -74,6 +77,7 @@
     FLOWER_YELLOW: 49, BOOKSHELF: 50, ROOF: 51, DOOR: 52, FURNACE_TOP: 53,
     SNOW_TOP: 54, SNOW_GRASS_SIDE: 55, ICE: 56, SANDSTONE_SIDE: 57, SANDSTONE_TOP: 58,
     CACTUS_SIDE: 59, CACTUS_TOP: 60, SPRUCE_LOG_SIDE: 61, SPRUCE_LOG_TOP: 62, SPRUCE_LEAVES: 63,
+    DOOR_OPEN: 64, BED_TOP: 65, BED_SIDE: 66, BED_FRONT: 67,
   };
 
   const BLOCK_DEFS = {
@@ -118,7 +122,9 @@
     [B.FLOWER_YELLOW]: { id: B.FLOWER_YELLOW, key: 'flower_yellow', name: 'Papatya', solid: false, transparent: true, cross: true, hardness: 0.1, drop: B.FLOWER_YELLOW, category: 'dogal', faces: { all: T.FLOWER_YELLOW }, color: '#ffd43b' },
     [B.BOOKSHELF]: { id: B.BOOKSHELF, key: 'bookshelf', name: 'Kitaplık', solid: true, transparent: false, hardness: 1.0, tool: 'axe', drop: B.BOOKSHELF, category: 'yapi', faces: { top: T.PLANKS, bottom: T.PLANKS, side: T.BOOKSHELF }, color: '#9c6e3b' },
     [B.ROOF]: { id: B.ROOF, key: 'roof', name: 'Kiremit Çatı', solid: true, transparent: false, hardness: 1.0, tool: 'axe', drop: B.ROOF, category: 'yapi', faces: { all: T.ROOF }, color: '#8f4730' },
-    [B.DOOR_BLOCK]: { id: B.DOOR_BLOCK, key: 'door_block', name: 'Ahşap Kapı', solid: false, transparent: true, hardness: 0.9, tool: 'axe', drop: B.DOOR_BLOCK, category: 'yapi', faces: { all: T.DOOR }, color: '#7a522a' },
+    [B.DOOR_BLOCK]: { id: B.DOOR_BLOCK, key: 'door_block', name: 'Meşe Kapı (Kapalı)', solid: true, transparent: true, interact: 'door', hardness: 0.9, tool: 'axe', drop: B.DOOR_BLOCK, category: 'yapi', faces: { all: T.DOOR }, color: '#7a522a' },
+    [B.DOOR_OPEN]: { id: B.DOOR_OPEN, key: 'door_open', name: 'Meşe Kapı (Açık)', solid: false, transparent: true, interact: 'door', hardness: 0.9, tool: 'axe', drop: B.DOOR_BLOCK, category: 'yapi', faces: { all: T.DOOR_OPEN }, color: '#7a522a' },
+    [B.BED_RED]: { id: B.BED_RED, key: 'bed_red', name: 'Kırmızı Yatak', solid: true, transparent: false, interact: 'bed', halfHeight: true, hardness: 0.5, tool: 'axe', drop: B.BED_RED, category: 'islevsel', faces: { top: T.BED_TOP, bottom: T.PLANKS, front: T.BED_FRONT, side: T.BED_SIDE }, color: '#c92a2a' },
     // Biyom blokları
     [B.SNOW_GRASS]: { id: B.SNOW_GRASS, key: 'snow_grass', name: 'Karlı Çimen', solid: true, transparent: false, hardness: 0.65, tool: 'shovel', drop: B.DIRT, category: 'dogal', faces: { top: T.SNOW_TOP, bottom: T.DIRT, side: T.SNOW_GRASS_SIDE }, color: '#eef6fb' },
     [B.SNOW]: { id: B.SNOW, key: 'snow', name: 'Kar Bloğu', solid: true, transparent: false, hardness: 0.4, tool: 'shovel', drop: B.SNOW, category: 'dogal', faces: { all: T.SNOW_TOP }, color: '#f4f9fc' },
@@ -218,7 +224,7 @@
     const list = [];
     for (const key of Object.keys(BLOCK_DEFS)) {
       const b = BLOCK_DEFS[key];
-      if (b.id === B.AIR || b.id === B.PORTAL) continue;
+      if (b.id === B.AIR || b.id === B.PORTAL || b.id === B.DOOR_OPEN) continue;
       list.push(blockItemId(b.id));
     }
     list.push(blockItemId(B.PORTAL));

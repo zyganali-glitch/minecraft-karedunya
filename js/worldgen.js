@@ -489,8 +489,9 @@
         }
         const doorX = x0 + Math.floor(w / 2);
         const doorZ = opts.doorNorth ? z0 : z0 + d - 1;
+        // Gerçek Minecraft 2 blok yüksekliğinde açılıp kapanan kapı!
         this.set(doorX, y0 + 1, doorZ, B.DOOR_BLOCK);
-        this.set(doorX, y0 + 2, doorZ, B.AIR);
+        this.set(doorX, y0 + 2, doorZ, B.DOOR_BLOCK);
         // Gece evler karanlık olsun! İçeriye meşale konmaz; oyuncu kendi meşalesini koyunca aydınlanır.
         for (let layer = 0; layer < 2; layer++) {
           for (let x = x0 - 1 + layer; x <= x0 + w - layer; x++) {
@@ -525,6 +526,7 @@
           w.set(hx + 5, hy, hz + 1, B.CHEST);
           w.set(hx + 5, hy, hz + 2, B.CRAFTING_TABLE);
           w.set(hx + 1, hy, hz + 5, B.BARREL);
+          w.set(hx + 4, hy, hz + 4, B.BED_RED); // Kırmızı yatak!
           const ch = w.getContainer(hx + 5, hy, hz + 1);
           ch[0] = { id: bi(B.LOG), count: 16 }; ch[1] = { id: 'wood_axe', count: 1 }; ch[2] = { id: 'apple', count: 8 };
           ch[3] = { id: 'coal', count: 12 }; ch[4] = { id: 'iron_ingot', count: 6 }; ch[5] = { id: 'bread', count: 6 };
@@ -577,6 +579,7 @@
       this.set(-5, by + 1, 2, B.COMPUTER);
       this.set(2, by + 1, 2, B.CHEST);
       this.set(3, by + 1, 2, B.BARREL);
+      this.set(4, by + 1, 2, B.BED_RED); // Hızlı gece uyuma için kırmızı yatak!
       const plazaChest = this.getContainer(2, by + 1, 2);
       plazaChest[0] = { id: bi(B.LOG), count: 12 };
       plazaChest[1] = { id: bi(B.TORCH), count: 24 };

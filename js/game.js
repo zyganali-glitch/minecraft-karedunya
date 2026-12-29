@@ -93,6 +93,7 @@
       this.activeDim = 'overworld';
       this.renderer.rebuildInitialChunks(this.overworld, 0, 0, 3);
       this.entities = this.overworld.villagerSpawns.map((p) => MC.createEntity('villager', p.x + 0.5, p.y, p.z + 0.5));
+      this.entities.push(MC.createEntity('iron_golem', 0, this.overworld.findSurfaceY(0, 4) + 1, 4));
       this.entities.push(MC.createEntity('sheep', -8, this.overworld.findSurfaceY(-8, 16) + 1, 16));
       this.entities.push(MC.createEntity('sheep', -6, this.overworld.findSurfaceY(-6, 18) + 1, 18));
       this.entities.push(MC.createEntity('cow', 9, this.overworld.findSurfaceY(9, 16) + 1, 16));
@@ -127,6 +128,7 @@
         onGround: false, flying: false, sprinting: false,
         hp: 20, maxHp: 20, food: 20, maxFood: 20,
         xp: 0, level: 0,
+        respawnPos: null,
         walkPhase: 0, handSwing: 0, hurtCd: 0, portalCd: 0, stepAcc: 0,
         lastSpaceAt: 0, lastWAt: 0, selectedSlot: 0,
         slots: makeEmptySlots(36),
@@ -165,6 +167,7 @@
       this.particles = [];
       this.entities = this.overworld.villagerSpawns.map((p) => MC.createEntity('villager', p.x + 0.5, p.y, p.z + 0.5));
       if (this.worldMeta?.village) {
+        this.entities.push(MC.createEntity('iron_golem', 0, this.overworld.findSurfaceY(0, 4) + 1, 4));
         this.entities.push(MC.createEntity('sheep', -8, this.overworld.findSurfaceY(-8, 16) + 1, 16));
         this.entities.push(MC.createEntity('sheep', -6, this.overworld.findSurfaceY(-6, 18) + 1, 18));
         this.entities.push(MC.createEntity('cow', 9, this.overworld.findSurfaceY(9, 16) + 1, 16));
@@ -447,6 +450,40 @@
       document.addEventListener('pointerlockchange', () => {
         this.pointerLocked = document.pointerLockElement === this.canvas;
       });
+
+      // Tablet / Mobil Dokunmatik Kamera (1 parmakla sürükleyip 360° bak!)
+      let lookTouchId = null;
+      let lastTouch = { x: 0, y: 0 };
+      this.canvas.addEventListener('touchstart', (e) => {
+        if (this.mode !== 'playing') return;
+        MC.sound.ensure();
+        if (lookTouchId === null && e.changedTouches.length) {
+          const t = e.changedTouches[0];
+          lookTouchId = t.identifier;
+          lastTouch = { x: t.clientX, y: t.clientY };
+        }
+      }, { passive: true });
+      this.canvas.addEventListener('touchmove', (e) => {
+        if (this.mode !== 'playing' || lookTouchId === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier === lookTouchId) {
+            e.preventDefault();
+            const dx = t.clientX - lastTouch.x;
+            const dy = t.clientY - lastTouch.y;
+            lastTouch = { x: t.clientX, y: t.clientY };
+            const sens = 0.0055 * (this.settings.sensitivity || 1);
+            this.player.yaw -= dx * sens;
+            this.player.pitch = Math.max(-1.45, Math.min(1.45, this.player.pitch - dy * sens));
+          }
+        }
+      }, { passive: false });
+      const endLook = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === lookTouchId) lookTouchId = null;
+        }
+      };
+      this.canvas.addEventListener('touchend', endLook, { passive: true });
+      this.canvas.addEventListener('touchcancel', endLook, { passive: true });
     }
 
     getForwardVec() {
@@ -576,7 +613,11 @@
       }
 
       if (bDef && bDef.interact) {
-        if (bDef.interact === 'crafting') this.ui.onOpenCrafting?.(this);
+        if (bDef.interact === 'door') {
+          this.toggleDoorAt(this.target.x, this.target.y, this.target.z);
+        } else if (bDef.interact === 'bed') {
+          this.useBedAt(this.target.x, this.target.y, this.target.z);
+        } else if (bDef.interact === 'crafting') this.ui.onOpenCrafting?.(this);
         else if (bDef.interact === 'chest' || bDef.interact === 'barrel') {
           MC.sound.openBox();
           this.ui.onOpenContainer?.(this, bDef.interact, this.target.x, this.target.y, this.target.z);
@@ -585,6 +626,7 @@
         return;
       }
 
+      // Oyuncu blok koyarken kapı ise 2 blok yüksekliğinde yerleştir!
       if (heldDef && heldDef.isBlock && this.target.place) {
         const p = this.target.place;
         const overlaps =
@@ -594,6 +636,9 @@
           p.y + 1 > this.player.y && p.y < this.player.y + PLAYER_HEIGHT;
         if (overlaps) return;
         this.setBlock(p.x, p.y, p.z, heldDef.blockId);
+        if (heldDef.blockId === MC.B.DOOR_BLOCK && this.world.get(p.x, p.y + 1, p.z) === MC.B.AIR) {
+          this.setBlock(p.x, p.y + 1, p.z, MC.B.DOOR_BLOCK);
+        }
         this.player.handSwing = 1;
         if (this.worldMeta?.gameMode !== 'creative') {
           held.count--;
@@ -602,6 +647,39 @@
         MC.sound.placeBlock();
         this.ui.onHudUpdate?.(this);
       }
+    }
+
+    toggleDoorAt(x, y, z) {
+      const cur = this.world.get(x, y, z);
+      const next = cur === MC.B.DOOR_BLOCK ? MC.B.DOOR_OPEN : MC.B.DOOR_BLOCK;
+      this.setBlock(x, y, z, next);
+      const up = this.world.get(x, y + 1, z);
+      if (up === MC.B.DOOR_BLOCK || up === MC.B.DOOR_OPEN) this.setBlock(x, y + 1, z, next);
+      const down = this.world.get(x, y - 1, z);
+      if (down === MC.B.DOOR_BLOCK || down === MC.B.DOOR_OPEN) this.setBlock(x, y - 1, z, next);
+      MC.sound.openBox();
+      this.toast(next === MC.B.DOOR_OPEN ? '🚪 Kapı açıldı' : '🚪 Kapı kapandı');
+    }
+
+    useBedAt(x, y, z) {
+      this.player.respawnPos = { x: x + 0.5, y: y + 0.7, z: z + 0.5 };
+      const t = ((this.dayTime % DAY_CYCLE_SEC) + DAY_CYCLE_SEC) % DAY_CYCLE_SEC;
+      const canSleep = this.activeDim === 'overworld' && (t >= 150 && t < 290);
+      if (!canSleep) {
+        this.toast('🛏 Doğma noktan kaydedildi! Gece olunca uyuyabilirsin.');
+        return;
+      }
+      const fade = document.getElementById('sleep-fade');
+      if (fade) fade.classList.remove('hidden');
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 8);
+      setTimeout(() => {
+        this.dayTime = 40;
+        this.dayCount++;
+        if (fade) fade.classList.add('hidden');
+        this.toast(`☀️ Günaydın Steve! Gün ${this.dayCount} başladı (canavarlar güneşten yandı!).`);
+        this.ui.onHudUpdate?.(this);
+        this.saveCurrentWorld();
+      }, 1100);
     }
 
     switchDimension(targetDim) {
@@ -633,7 +711,7 @@
     }
 
     respawn() {
-      const sp = this.overworld.spawn;
+      const sp = this.player.respawnPos || this.overworld.spawn;
       this.activeDim = 'overworld';
       this.renderer.rebuildInitialChunks(this.overworld, sp.x, sp.z, 3);
       this.player.x = sp.x; this.player.y = sp.y; this.player.z = sp.z;
@@ -779,6 +857,35 @@
         const def = MC.MOB_DEFS[e.type];
         e.hitFlash = Math.max(0, e.hitFlash - dt);
         e.attackCd = Math.max(0, e.attackCd - dt);
+        e.swingTimer = Math.max(0, (e.swingTimer || 0) - dt);
+        if (def.guardian) {
+          let targetMob = null, bestD = 18;
+          for (const m of this.entities) {
+            if (m.dead || !MC.MOB_DEFS[m.type]?.hostile) continue;
+            const d = Math.hypot(m.x - e.x, m.z - e.z);
+            if (d < bestD) { bestD = d; targetMob = m; }
+          }
+          if (targetMob) {
+            const mx = targetMob.x - e.x, mz = targetMob.z - e.z;
+            e.yaw = Math.atan2(-mx, -mz);
+            e.vx = (mx / Math.max(0.1, bestD)) * def.speed;
+            e.vz = (mz / Math.max(0.1, bestD)) * def.speed;
+            if (bestD < 2.1 && e.attackCd <= 0) {
+              e.attackCd = 1.1; e.swingTimer = 0.35;
+              targetMob.hp -= def.damage; targetMob.hitFlash = 0.25;
+              targetMob.vy = 6.5; targetMob.vx += (mx / Math.max(0.1, bestD)) * 5; targetMob.vz += (mz / Math.max(0.1, bestD)) * 5;
+              MC.sound.hitMob();
+              this.spawnParticles(targetMob.x - 0.5, targetMob.y + 1, targetMob.z - 0.5, '#e5e7eb', 5);
+              if (targetMob.hp <= 0) targetMob.dead = true;
+            }
+          } else {
+            e.wanderTimer -= dt;
+            if (e.wanderTimer <= 0) { e.wanderTimer = 3 + Math.random() * 4; e.wanderYaw = Math.random() * Math.PI * 2; }
+            e.yaw = e.wanderYaw;
+            e.vx = -Math.sin(e.wanderYaw) * def.speed * 0.4;
+            e.vz = -Math.cos(e.wanderYaw) * def.speed * 0.4;
+          }
+        }
         // Sabah olunca TÜM gece canavarları güneş ışığında hızla yanıp ölür!
         if (def.burnDay && !night && this.activeDim === 'overworld') {
           e.hp -= dt * 11; e.hitFlash = 0.14;
@@ -791,7 +898,9 @@
         }
         const dx = p.x - e.x, dz = p.z - e.z;
         const dist = Math.hypot(dx, dz);
-        if (def.hostile && !peaceful && dist < 24 && this.mode === 'playing') {
+        if (def.guardian) {
+          // Demir golem Steve'e saldırmaz
+        } else if (def.hostile && !peaceful && dist < 24 && this.mode === 'playing') {
           e.yaw = Math.atan2(-dx, -dz);
           if (e.type === 'enderman') {
             // Göz teması veya hasar Enderman'i kızdırır!

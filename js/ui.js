@@ -45,7 +45,10 @@
         this.cursorEl.style.top = e.clientY + 'px';
       });
 
+      document.getElementById('btn-hud-touch').addEventListener('click', () => this.toggleTouchControls());
       document.getElementById('btn-hud-mp').addEventListener('click', () => this.openMultiplayer(this.game, false));
+      this.touchEnabled = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.innerWidth <= 960;
+      this.setupTouchControls();
       document.getElementById('btn-hud-inv').addEventListener('click', () => this.openInventory(this.game));
       document.getElementById('btn-hud-skin').addEventListener('click', () => this.openSkinEditor(this.game, false));
       document.getElementById('btn-hud-cam').addEventListener('click', () => {
@@ -55,6 +58,86 @@
       });
       document.getElementById('btn-hud-pause').addEventListener('click', () => this.openPause(this.game));
       window.addEventListener('mouseup', () => { this.skinPainting = false; });
+    }
+
+    setupTouchControls() {
+      const wrap = document.getElementById('touch-controls');
+      if (!wrap) return;
+      wrap.classList.toggle('hidden', !this.touchEnabled);
+
+      wrap.querySelectorAll('[data-key]').forEach((btn) => {
+        const code = btn.dataset.key;
+        const down = (e) => {
+          e.preventDefault();
+          btn.classList.add('pressed');
+          if (this.game && this.game.mode === 'playing') {
+            MC.sound.ensure();
+            this.game.keys.add(code);
+            if (code === 'Space' && this.game.worldMeta?.gameMode === 'creative') {
+              const now = performance.now();
+              if (now - this.game.player.lastSpaceAt < 300) {
+                this.game.player.flying = !this.game.player.flying;
+                this.toast(this.game.player.flying ? 'Uçuş AÇIK' : 'Uçuş KAPALI');
+              }
+              this.game.player.lastSpaceAt = now;
+            }
+          }
+        };
+        const up = (e) => {
+          e.preventDefault();
+          btn.classList.remove('pressed');
+          if (this.game) this.game.keys.delete(code);
+        };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('pointerleave', up);
+      });
+
+      const brk = document.getElementById('t-break');
+      if (brk) {
+        const down = (e) => {
+          e.preventDefault();
+          brk.classList.add('pressed');
+          if (!this.game || this.game.mode !== 'playing') return;
+          MC.sound.ensure();
+          this.game.mouseLeft = true;
+          this.game.player.handSwing = 1;
+          if (!this.game.tryAttackMob() && this.game.worldMeta?.gameMode === 'creative' && this.game.target) {
+            this.game.breakTargetBlock();
+          }
+        };
+        const up = (e) => {
+          e.preventDefault();
+          brk.classList.remove('pressed');
+          if (this.game) { this.game.mouseLeft = false; this.game.breakProgress = 0; }
+        };
+        brk.addEventListener('pointerdown', down);
+        brk.addEventListener('pointerup', up);
+        brk.addEventListener('pointercancel', up);
+        brk.addEventListener('pointerleave', up);
+      }
+
+      const use = document.getElementById('t-use');
+      if (use) {
+        use.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          use.classList.add('pressed');
+          if (!this.game || this.game.mode !== 'playing') return;
+          MC.sound.ensure();
+          this.game.handleRightClick();
+        });
+        const up = () => use.classList.remove('pressed');
+        use.addEventListener('pointerup', up);
+        use.addEventListener('pointercancel', up);
+      }
+    }
+
+    toggleTouchControls() {
+      this.touchEnabled = !this.touchEnabled;
+      const wrap = document.getElementById('touch-controls');
+      if (wrap) wrap.classList.toggle('hidden', !this.touchEnabled);
+      this.toast(this.touchEnabled ? '📱 Dokunmatik tuşlar AÇIK' : '⌨ Dokunmatik tuşlar KAPALI');
     }
 
     attach(game) {
@@ -96,6 +179,7 @@
     clearOverlay(showBackdrop) {
       this.overlay.innerHTML = '';
       this.overlay.classList.toggle('active', !!showBackdrop);
+      this.overlay.style.pointerEvents = showBackdrop ? 'auto' : 'none';
     }
 
     closeModal() {
@@ -917,7 +1001,10 @@
       const tl = document.getElementById('target-label');
       if (g.target) {
         const bd = MC.BLOCK_DEFS[g.target.id];
-        const hint = bd?.interact ? ' [Sağ tık: Aç]' : g.target.id === MC.B.OBSIDIAN ? ' [Çakmaktaşı + Sağ tık: Portal]' : '';
+        const hint = bd?.interact === 'door' ? ' [Sağ tık / Koy: Aç-Kapa]'
+          : bd?.interact === 'bed' ? ' [Sağ tık / Koy: Uyu / Kaydet]'
+          : bd?.interact ? ' [Sağ tık / Koy: Aç]'
+          : g.target.id === MC.B.OBSIDIAN ? ' [Çakmaktaşı + Sağ tık: Portal]' : '';
         tl.textContent = (bd?.name || '') + hint;
         tl.classList.remove('hidden');
       } else tl.classList.add('hidden');

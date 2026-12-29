@@ -15,6 +15,7 @@
     skeleton: { name: 'İskelet', hp: 16, speed: 2.1, damage: 3, color: '#dedbd0', hostile: true, drop: 'bone', burnDay: true, ranged: true },
     enderman: { name: 'Enderman', hp: 28, speed: 3.3, damage: 6, color: '#141118', hostile: true, drop: 'ender_pearl', burnDay: true, tall: true },
     villager: { name: 'Köylü', hp: 20, speed: 1.35, damage: 0, color: '#8f6239', hostile: false },
+    iron_golem: { name: 'Demir Golem', hp: 80, speed: 1.85, damage: 10, color: '#d8dadf', hostile: false, guardian: true, drop: 'iron_ingot' },
     sheep: { name: 'Koyun', hp: 8, speed: 1.4, damage: 0, color: '#f3f4f6', hostile: false, passive: true, drop: 'b:31' },
     cow: { name: 'İnek', hp: 10, speed: 1.3, damage: 0, color: '#6b472a', hostile: false, passive: true, drop: 'raw_beef' },
   };
@@ -224,6 +225,27 @@
       renderer.drawBoxTilted(x, y + 1.18, z,  0.22, 0, -0.54, 0.08, 0.14, 0.08, yaw, 0, '#d1d5db');
       renderer.drawBoxTilted(x, y + 0.98, z, -0.11, 0.02, -0.74, 0.07, 0.06, 0.02, yaw, 0, '#111827');
       renderer.drawBoxTilted(x, y + 0.98, z,  0.11, 0.02, -0.74, 0.07, 0.06, 0.02, yaw, 0, '#111827');
+    } else if (e.type === 'iron_golem') {
+      const iron = flash ? '#ff9999' : '#dedfe3';
+      const dark = flash ? '#dd6666' : '#a9aeb7';
+      const vine = '#3b8c32';
+      // Kalın demir bacaklar
+      renderer.drawBoxTilted(x, y + 0.65, z, -0.22, -0.32, 0, 0.28, 0.85, 0.28, yaw, swing * 0.6, dark);
+      renderer.drawBoxTilted(x, y + 0.65, z,  0.22, -0.32, 0, 0.28, 0.85, 0.28, yaw, -swing * 0.6, dark);
+      // Geniş demir göğüs & sarmaşık detayı
+      renderer.drawBox(x, y + 1.42, z, 0.92, 0.78, 0.56, yaw, iron);
+      renderer.drawBox(x, y + 0.98, z, 0.6, 0.24, 0.36, yaw, dark);
+      renderer.drawBoxTilted(x, y + 1.5, z, -0.25, 0.1, -0.29, 0.16, 0.34, 0.04, yaw, 0, vine);
+      renderer.drawBoxTilted(x, y + 1.38, z, 0.3, -0.05, -0.29, 0.14, 0.14, 0.04, yaw, 0, '#e03131'); // gelincik
+      // Çok uzun güçlü kollar!
+      const armRot = e.swingTimer > 0 ? -1.1 : swing * 0.5;
+      renderer.drawBoxTilted(x, y + 1.72, z, -0.62, -0.68, 0, 0.26, 1.38, 0.28, yaw, -armRot, iron);
+      renderer.drawBoxTilted(x, y + 1.72, z,  0.62, -0.68, 0, 0.26, 1.38, 0.28, yaw, armRot, iron);
+      // Kafa & klasik büyük golem burnu & kırmızı gözler
+      renderer.drawBox(x, y + 2.08, z, 0.46, 0.52, 0.46, yaw, iron);
+      renderer.drawBoxTilted(x, y + 1.98, z, 0, 0, -0.28, 0.14, 0.26, 0.16, yaw, 0, dark);
+      renderer.drawBoxTilted(x, y + 2.12, z, -0.12, 0, -0.24, 0.08, 0.06, 0.03, yaw, 0, '#d9480f');
+      renderer.drawBoxTilted(x, y + 2.12, z,  0.12, 0, -0.24, 0.08, 0.06, 0.03, yaw, 0, '#d9480f');
     }
   }
 

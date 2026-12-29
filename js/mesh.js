@@ -88,7 +88,7 @@
           }
 
           const target = def.transparent ? trans : opaque;
-          const yTopOff = def.liquid ? -0.14 : 0;
+          const yTopOff = def.liquid ? -0.14 : def.halfHeight ? -0.45 : 0;
 
           for (let f = 0; f < 6; f++) {
             const face = FACES[f];

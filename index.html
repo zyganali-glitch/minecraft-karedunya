@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MİNECRAFT</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
@@ -19,6 +19,7 @@
       </div>
 
       <div id="hud-top-right">
+        <button class="hud-btn" id="btn-hud-touch" title="Dokunmatik Tuşlar">📱</button>
         <button class="hud-btn" id="btn-hud-mp" title="Arkadaşlarla Oyna (Davet / Oda)">🌐 Çoklu</button>
         <button class="hud-btn" id="btn-hud-inv" title="Envanter (E)">🎒 E</button>
         <button class="hud-btn" id="btn-hud-skin" title="Steve'i Boya (T)">🎨 Steve</button>
@@ -41,6 +42,24 @@
         <div id="held-name"></div>
         <div id="hotbar"></div>
       </div>
+
+      <!-- TABLET / MOBİL DOKUNMATİK KONTROLLER -->
+      <div id="touch-controls" class="hidden">
+        <div id="touch-dpad">
+          <div></div>
+          <button class="t-btn" data-key="KeyW" aria-label="İleri">▲</button>
+          <div></div>
+          <button class="t-btn" data-key="KeyA" aria-label="Sol">◀</button>
+          <button class="t-btn" data-key="KeyS" aria-label="Geri">▼</button>
+          <button class="t-btn" data-key="KeyD" aria-label="Sağ">▶</button>
+        </div>
+        <div id="touch-actions">
+          <button class="t-btn t-action" id="t-jump" data-key="Space" aria-label="Zıpla">⤒<span>Zıpla</span></button>
+          <button class="t-btn t-action t-break" id="t-break" aria-label="Kır / Vur">⛏<span>Kır</span></button>
+          <button class="t-btn t-action t-use" id="t-use" aria-label="Koy / Aç / Yat">🧱<span>Koy/Aç</span></button>
+        </div>
+      </div>
+      <div id="sleep-fade" class="hidden">🌙 Uyuyorsun... İyi geceler Steve!</div>
     </div>
 
     <!-- MODAL & MENÜ KATMANI -->

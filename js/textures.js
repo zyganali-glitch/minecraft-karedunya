@@ -8,7 +8,7 @@
   const MC = (root.MC = root.MC || {});
   const TILE = 16;
   const COLS = 16;
-  const ROWS = 4;
+  const ROWS = 5;
 
   function hash(x, y, seed) {
     let n = (x * 374761393 + y * 668265263 + (seed || 0) * 1442695041) | 0;
@@ -562,6 +562,46 @@
       const [ox, oy] = pos(T.SPRUCE_LEAVES);
       fillNoise(ctx, ox, oy, '#275938', 46, 63);
       for (let i = 0; i < 18; i++) rect(ctx, ox, oy, Math.floor(hash(i, 2, 631) * 15), Math.floor(hash(i, 4, 631) * 15), 2, 1, '#1a3d26');
+    }
+    // 64: Door Open (ince kenar menteşe görünümü, içinden geçilebilir!)
+    {
+      const [ox, oy] = pos(T.DOOR_OPEN);
+      ctx.clearRect(ox, oy, 16, 16);
+      rect(ctx, ox, oy, 0, 0, 3, 16, '#7a522a');
+      rect(ctx, ox, oy, 1, 2, 1, 12, '#9c6e3b');
+      rect(ctx, ox, oy, 2, 8, 1, 2, '#ffd43b');
+      rect(ctx, ox, oy, 0, 0, 16, 1, 'rgba(92,60,30,0.65)');
+      rect(ctx, ox, oy, 14, 0, 2, 16, 'rgba(92,60,30,0.35)');
+    }
+    // 65: Bed Top (Kırmızı yorgan + beyaz yastık!)
+    {
+      const [ox, oy] = pos(T.BED_TOP);
+      fillNoise(ctx, ox, oy, '#c92a2a', 20, 65);
+      // Yastık (üst taraf)
+      rect(ctx, ox, oy, 1, 1, 14, 5, '#f8f9fa');
+      rect(ctx, ox, oy, 1, 5, 14, 1, '#dee2e6');
+      // Yorgan kenar çizgisi
+      rect(ctx, ox, oy, 0, 6, 16, 2, '#f1f3f5');
+      rect(ctx, ox, oy, 0, 14, 16, 2, '#7a522a');
+    }
+    // 66: Bed Side
+    {
+      const [ox, oy] = pos(T.BED_SIDE);
+      ctx.clearRect(ox, oy, 16, 16);
+      rect(ctx, ox, oy, 0, 6, 16, 4, '#c92a2a');
+      rect(ctx, ox, oy, 0, 6, 4, 3, '#f8f9fa');
+      rect(ctx, ox, oy, 0, 10, 16, 3, '#9c6e3b');
+      rect(ctx, ox, oy, 0, 13, 3, 3, '#6b4724');
+      rect(ctx, ox, oy, 13, 13, 3, 3, '#6b4724');
+    }
+    // 67: Bed Front
+    {
+      const [ox, oy] = pos(T.BED_FRONT);
+      ctx.clearRect(ox, oy, 16, 16);
+      rect(ctx, ox, oy, 0, 6, 16, 4, '#c92a2a');
+      rect(ctx, ox, oy, 0, 10, 16, 3, '#9c6e3b');
+      rect(ctx, ox, oy, 0, 13, 3, 3, '#6b4724');
+      rect(ctx, ox, oy, 13, 13, 3, 3, '#6b4724');
     }
 
     return { canvas, cols: COLS, rows: ROWS, tileSize: TILE };

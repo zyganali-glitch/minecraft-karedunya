@@ -165,3 +165,27 @@ test('Çoklu oyuncu davetiye kodu ve link yardımcıları', () => {
   assert.equal(mp.sanitizeCode('ab-12 cd!'), 'AB12CD');
   assert.ok(mp.buildInviteUrl('MC482K').includes('oda=MC482K'));
 });
+
+test('Gerçek 2-bloklu kapı, Kırmızı Yatak ve Demir Golem', () => {
+  const { B, BLOCK_DEFS } = blocks;
+  assert.equal(BLOCK_DEFS[B.DOOR_BLOCK].solid, true, 'Kapalı kapı katı olmalı');
+  assert.equal(BLOCK_DEFS[B.DOOR_OPEN].solid, false, 'Açık kapıdan geçilebilmeli');
+  assert.equal(BLOCK_DEFS[B.DOOR_BLOCK].interact, 'door');
+  assert.equal(BLOCK_DEFS[B.BED_RED].interact, 'bed');
+  assert.equal(BLOCK_DEFS[B.BED_RED].halfHeight, true);
+
+  assert.ok(entities.MOB_DEFS.iron_golem, 'Demir Golem tanımlı olmalı');
+  assert.equal(entities.MOB_DEFS.iron_golem.guardian, true);
+  assert.equal(entities.MOB_DEFS.iron_golem.hostile, false);
+  assert.ok(entities.MOB_DEFS.iron_golem.hp >= 60);
+
+  assert.ok(recipes.RECIPES.some((r) => r.id === 'bed_red'), 'Kırmızı Yatak tarifi olmalı');
+
+  const w = worldgen.generateOverworld('golem-kapi-yatak', { village: true });
+  // Ev 1 kapısı 2 blok yüksekliğinde gerçek kapı olmalı (x=-8, y=15 ve y=16, z=-4)
+  assert.equal(w.get(-8, 15, -4), B.DOOR_BLOCK);
+  assert.equal(w.get(-8, 16, -4), B.DOOR_BLOCK);
+  // Meydanda ve Ev 1 içinde kırmızı yatak var mı?
+  assert.equal(w.get(4, 15, 2), B.BED_RED);
+  assert.equal(w.get(-7, 15, -6), B.BED_RED);
+});
