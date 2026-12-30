@@ -161,6 +161,25 @@ html, body {
   pointer-events: none;
 }
 #overlay.active { pointer-events: auto; background: rgba(6, 10, 18, 0.48); backdrop-filter: blur(2px); }
+#overlay.mc-title-bg {
+  pointer-events: auto;
+  background:
+    radial-gradient(ellipse at center, rgba(24, 34, 48, 0.62) 0%, rgba(10, 14, 20, 0.94) 72%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 16px, rgba(0,0,0,0.05) 16px, rgba(0,0,0,0.05) 32px),
+    repeating-linear-gradient(90deg, #2d2017 0px, #2d2017 32px, #251a12 32px, #251a12 64px);
+}
+.creative-grid-big {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+  max-height: 330px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #777777;
+  border: 3px solid;
+  border-color: #373737 #ffffff #ffffff #373737;
+  margin-bottom: 10px;
+}
 
 .mc-menu-wrap {
   display: flex; flex-direction: column; align-items: center; gap: 14px;

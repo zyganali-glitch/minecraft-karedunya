@@ -179,6 +179,7 @@
     clearOverlay(showBackdrop) {
       this.overlay.innerHTML = '';
       this.overlay.classList.toggle('active', !!showBackdrop);
+      this.overlay.classList.remove('mc-title-bg');
       this.overlay.style.pointerEvents = showBackdrop ? 'auto' : 'none';
     }
 
@@ -214,17 +215,18 @@
       this.hud.classList.add('hidden');
       if (this.game) this.game.setMode('menu');
       this.clearOverlay(false);
+      this.overlay.classList.add('mc-title-bg');
       this.overlay.style.pointerEvents = 'auto';
 
       const worldCount = MC.storage.listWorlds().length;
-      const splashes = ['Kare Dünya!', '100% Çevrimdışı!', 'Köyde Buluşalım!', 'Netherie Seni Bekliyor!', '4 Odun = Çalışma Masası!', 'Enderman\'e Bakma!'];
+      const splashes = ['Kare Dünya!', '100% Çevrimdışı!', 'Modern Mutfak!', 'Demir Golem Hazır!', '4 Odun = Çalışma Masası!', 'Enderman\'e Bakma!'];
       const splash = splashes[Math.floor(Math.random() * splashes.length)];
       const wrap = document.createElement('div');
       wrap.className = 'mc-menu-wrap';
       wrap.innerHTML = `
         <h1 class="mc-logo">MİNECRAFT</h1>
         <div class="mc-splash">${splash}</div>
-        <div class="mc-sub">2048×2048 (±1024 Blok) • 4 Biyom • Köy • Maden • Netherie</div>
+        <div class="mc-sub">Kare Dünya • Modern Mobilya • Netherie • Çoklu Oyuncu</div>
         <div class="mc-btn-col">
           <button class="mc-btn primary" id="m-new">▶ Yeni Dünya Oluştur</button>
           <button class="mc-btn" id="m-mp" style="background:#0284c7;border-color:#7dd3fc #075985 #075985 #7dd3fc;">🌐 Çoklu Oyna (Davet Linki / Oda)</button>
@@ -275,7 +277,11 @@
           </div>
           <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;">
             <input type="checkbox" id="cw-village" checked style="width:18px;height:18px;" />
-            Köy Oluştur (Sandık, Fıçı, Mutfak, Bilgisayar, Çalışma Masası, Tarla)
+            Haritada Köy Olsun (Modern Mutfak, Sandık, Fıçı, Bilgisayar, Demir Golem)
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;">
+            <input type="checkbox" id="cw-spawn-village" style="width:18px;height:18px;" />
+            Köyün İçinde Doğ (kapalıyken rastgele vahşi doğada doğarsın!)
           </label>
           <div class="info-note">🗺 Harita: <b>Her yöne 1024 blok ileri</b> (Ova, Orman, Çöl, Karlı Dağlar + Netherie)!<br/>🌙 Gece döngüsü: <b>Her 5 dakikada 1 gece</b>. Parkur yok!</div>
           <button class="mc-btn primary" id="cw-go" style="font-size:16px;">Dünyayı Oluştur ve Başla!</button>
@@ -287,7 +293,14 @@
       card.querySelector('#cw-back').onclick = () => this.showMainMenu();
       card.querySelector('#cw-go').onclick = () => {
         MC.sound.ensure();
-        this.game.createWorld({ name: card.querySelector('#cw-name').value, seed: card.querySelector('#cw-seed').value, gameMode: mode, difficulty: diff, village: card.querySelector('#cw-village').checked });
+        this.game.createWorld({
+          name: card.querySelector('#cw-name').value,
+          seed: card.querySelector('#cw-seed').value,
+          gameMode: mode,
+          difficulty: diff,
+          village: card.querySelector('#cw-village').checked,
+          spawnAtVillage: card.querySelector('#cw-spawn-village').checked,
+        });
       };
     }
 
@@ -656,9 +669,93 @@
         this.clearOverlay(true);
         const win = document.createElement('div');
         win.className = 'mc-inv-window';
+
+        if (isCreative) {
+          // YARATICI MOD: Açılır açılmaz TÜM eşyalar & bloklar dev ızgarada hemen görünür!
+          win.innerHTML = `
+            <div class="mc-header">
+              <h2>✨ Yaratıcı Eşya Menüsü (Tüm Bloklar &amp; Eşyalar)</h2>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button class="mc-btn danger small" id="inv-trash" title="Elindeki eşyayı sil">🗑 Çöp</button>
+                <button class="mc-btn small" id="inv-close">Kapat (Esc)</button>
+              </div>
+            </div>
+            <input class="mc-search" id="cr-search" placeholder="🔍 Eşya ara... (ör: buzdolabı, koltuk, tv, yatak, balta, elmas, obsidyen)" value="${this.creativeSearch}" />
+            <div class="tabs" id="cr-cats"></div>
+            <div class="creative-grid-big" id="cr-grid"></div>
+            <div style="font-size:11px;font-weight:700;color:#333;margin-bottom:4px;">Hotbar (1–9 • Yukarıdan eşyaya tıkla → seçili slota veya çantaya gelir!)</div>
+            <div class="mc-inv-grid-9" id="inv-hotbar"></div>
+          `;
+          this.overlay.appendChild(win);
+
+          const cats = [['tumu','Tümü'],['mobilya','🛋 Modern Mutfak/Mobilya'],['dogal','Doğal'],['yapi','Yapı'],['islevsel','İşlevsel'],['nether','Netherie'],['alet','Balta/Alet'],['silah','Kılıç'],['zirh','Zırh'],['yemek','Yemek']];
+          const tabs = win.querySelector('#cr-cats');
+          cats.forEach(([k, lbl]) => {
+            const b = document.createElement('button');
+            b.className = 'tab-btn' + (this.creativeFilter === k ? ' active' : '');
+            b.textContent = lbl;
+            b.onclick = () => { this.creativeFilter = k; render(); };
+            tabs.appendChild(b);
+          });
+
+          const grid = win.querySelector('#cr-grid');
+          const renderCatalog = () => {
+            grid.innerHTML = '';
+            const q = this.creativeSearch.trim().toLowerCase();
+            MC.getCreativeCatalog().forEach((itemId) => {
+              const def = MC.getDef(itemId);
+              if (!def) return;
+              if (this.creativeFilter !== 'tumu' && def.category !== this.creativeFilter) return;
+              if (q && !def.name.toLowerCase().includes(q)) return;
+              const ci = document.createElement('div');
+              ci.className = 'cat-item';
+              ci.innerHTML = `<img src="${MC.getItemIcon(itemId)}" /><div>${def.name}</div>`;
+              ci.onclick = () => {
+                const amt = def.maxStack === 1 ? 1 : 64;
+                // Yaratıcı modda tıklanan eşya ANINDA görünür hotbar'a gelir!
+                const existingHb = game.player.slots.slice(0, 9).findIndex((s) => s && s.id === itemId);
+                if (existingHb >= 0) {
+                  game.player.selectedSlot = existingHb;
+                  game.player.slots[existingHb] = { id: itemId, count: amt };
+                } else {
+                  const emptyHb = game.player.slots.slice(0, 9).findIndex((s) => !s);
+                  const targetIdx = emptyHb >= 0 ? emptyHb : game.player.selectedSlot;
+                  const old = game.player.slots[targetIdx];
+                  if (old) {
+                    const emptyBag = game.player.slots.findIndex((s, idx) => idx >= 9 && !s);
+                    if (emptyBag >= 9) game.player.slots[emptyBag] = old;
+                  }
+                  game.player.slots[targetIdx] = { id: itemId, count: amt };
+                  game.player.selectedSlot = targetIdx;
+                }
+                MC.sound.placeBlock();
+                this.toast(`+ ${def.name} hotbar slot ${game.player.selectedSlot + 1}'e alındı!`);
+                this.renderHud(); render();
+              };
+              grid.appendChild(ci);
+            });
+          };
+          win.querySelector('#cr-search').oninput = (e) => { this.creativeSearch = e.target.value; renderCatalog(); };
+          renderCatalog();
+
+          const hbEl = win.querySelector('#inv-hotbar');
+          for (let i = 0; i < 9; i++) {
+            const sl = this.makeSlotEl(game.player.slots[i], i + 1, null, true);
+            if (i === game.player.selectedSlot) sl.style.borderColor = '#facc15';
+            this.attachInventorySlotHandlers(sl, game.player.slots, i, render);
+            hbEl.appendChild(sl);
+          }
+          win.querySelector('#inv-trash').onclick = () => {
+            if (this.cursorItem) { this.cursorItem = null; this.updateCursorVisual(); this.toast('Eşya çöpe atıldı.'); }
+            else this.toast('Seçili eşyayı silmek için önce üstüne tıkla.');
+          };
+          win.querySelector('#inv-close').onclick = () => this.closeModal();
+          return;
+        }
+
         win.innerHTML = `
           <div class="mc-header">
-            <h2>${isCreative ? '✨ Yaratıcı Envanter (Tüm Bloklar + Arama)' : '🎒 Envanter (36 Slot • Gerçek Minecraft Düzeni)'}</h2>
+            <h2>🎒 Envanter (36 Slot • Gerçek Minecraft Düzeni)</h2>
             <div style="display:flex;gap:6px;align-items:center;">
               <button class="mc-btn danger small" id="inv-trash" title="Elindeki eşyayı sil">🗑 Çöp</button>
               <button class="mc-btn small" id="inv-close">Kapat (Esc)</button>
@@ -693,60 +790,11 @@
         }
 
         const right = win.querySelector('#inv-right');
-        if (isCreative) {
-          const search = document.createElement('input');
-          search.className = 'mc-search';
-          search.placeholder = '🔍 Blok veya eşya ara... (ör: balta, kar, bilgisayar, obsidyen)';
-          search.value = this.creativeSearch;
-          search.oninput = (e) => { this.creativeSearch = e.target.value; renderCatalog(); };
-          right.appendChild(search);
-
-          const cats = [['tumu', 'Tümü'], ['dogal', 'Doğal'], ['yapi', 'Yapı'], ['islevsel', 'Sandık/PC'], ['nether', 'Netherie'], ['alet', 'Balta'], ['silah', 'Kılıç'], ['zirh', 'Zırh'], ['yemek', 'Yemek']];
-          const tabs = document.createElement('div');
-          tabs.className = 'tabs';
-          cats.forEach(([k, lbl]) => {
-            const b = document.createElement('button');
-            b.className = 'tab-btn' + (this.creativeFilter === k ? ' active' : '');
-            b.textContent = lbl;
-            b.onclick = () => { this.creativeFilter = k; render(); };
-            tabs.appendChild(b);
-          });
-          right.appendChild(tabs);
-
-          const grid = document.createElement('div');
-          grid.className = 'catalog-grid';
-          grid.style.maxHeight = '160px';
-          right.appendChild(grid);
-
-          const renderCatalog = () => {
-            grid.innerHTML = '';
-            const q = this.creativeSearch.trim().toLowerCase();
-            MC.getCreativeCatalog().forEach((itemId) => {
-              const def = MC.getDef(itemId);
-              if (!def) return;
-              if (this.creativeFilter !== 'tumu' && def.category !== this.creativeFilter) return;
-              if (q && !def.name.toLowerCase().includes(q)) return;
-              const ci = document.createElement('div');
-              ci.className = 'cat-item';
-              ci.innerHTML = `<img src="${MC.getItemIcon(itemId)}" /><div>${def.name}</div>`;
-              ci.onclick = () => {
-                const amt = def.maxStack === 1 ? 1 : 64;
-                MC.addItem(game.player.slots, itemId, amt, def.maxStack || 64);
-                MC.sound.placeBlock();
-                this.toast(`+ ${def.name}`);
-                this.renderHud(); render();
-              };
-              grid.appendChild(ci);
-            });
-          };
-          renderCatalog();
-        } else {
-          right.innerHTML = `<div class="info-note"><b>🪓 Cep Üretimi (4 Odun → Çalışma Masası)</b><br/>Baltalar, zırhlar, sandık, fıçı, mutfak, bilgisayar ve obsidyen <b>Çalışma Masasından</b> yapılır!</div>`;
-          const list = document.createElement('div');
-          list.className = 'recipe-list';
-          MC.RECIPES.filter((r) => r.pocket).forEach((r) => list.appendChild(this.makeRecipeCard(game, r, render)));
-          right.appendChild(list);
-        }
+        right.innerHTML = `<div class="info-note"><b>🪓 Cep Üretimi (4 Odun → Çalışma Masası)</b><br/>Baltalar, zırhlar, modern mutfak, mobilya, sandık, fıçı, bilgisayar ve obsidyen <b>Çalışma Masasından</b> yapılır!</div>`;
+        const list = document.createElement('div');
+        list.className = 'recipe-list';
+        MC.RECIPES.filter((r) => r.pocket).forEach((r) => list.appendChild(this.makeRecipeCard(game, r, render)));
+        right.appendChild(list);
 
         // Çanta (slot 9..35)
         const bagEl = win.querySelector('#inv-bag');
@@ -804,7 +852,7 @@
         card.className = 'mc-card';
         card.innerHTML = `<div class="mc-header"><h2>🛠 Çalışma Masası (Tüm Tarifler)</h2><button class="mc-btn small" id="cr-close">Kapat (Esc)</button></div><div class="tabs" id="cr-tabs"></div><div class="recipe-list" id="cr-list"></div>`;
         this.overlay.appendChild(card);
-        [['tumu','Tümü'],['temel','Temel'],['islevsel','Sandık/Fıçı/Mutfak/PC'],['yapi','Yapı'],['alet','Balta & Kazma'],['silah','Kılıç'],['zirh','Zırhlar'],['nether','Netherie']].forEach(([k, lbl]) => {
+        [['tumu','Tümü'],['temel','Temel'],['mobilya','🛋 Mutfak/Mobilya'],['islevsel','Sandık/Fıçı/PC'],['yapi','Yapı'],['alet','Balta & Kazma'],['silah','Kılıç'],['zirh','Zırhlar'],['nether','Netherie']].forEach(([k, lbl]) => {
           const b = document.createElement('button');
           b.className = 'tab-btn' + (this.craftFilter === k ? ' active' : '');
           b.textContent = lbl; b.onclick = () => { this.craftFilter = k; render(); };

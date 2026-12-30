@@ -88,16 +88,8 @@
     }
 
     loadMenuBackdrop() {
-      this.overworld = MC.generateOverworld('steve-menu-koy', { village: true });
-      this.netherie = null;
-      this.activeDim = 'overworld';
-      this.renderer.rebuildInitialChunks(this.overworld, 0, 0, 3);
-      this.entities = this.overworld.villagerSpawns.map((p) => MC.createEntity('villager', p.x + 0.5, p.y, p.z + 0.5));
-      this.entities.push(MC.createEntity('iron_golem', 0, this.overworld.findSurfaceY(0, 4) + 1, 4));
-      this.entities.push(MC.createEntity('sheep', -8, this.overworld.findSurfaceY(-8, 16) + 1, 16));
-      this.entities.push(MC.createEntity('sheep', -6, this.overworld.findSurfaceY(-6, 18) + 1, 18));
-      this.entities.push(MC.createEntity('cow', 9, this.overworld.findSurfaceY(9, 16) + 1, 16));
-      this.entities.push(MC.createEntity('cow', 11, this.overworld.findSurfaceY(11, 14) + 1, 14));
+      this.worldMeta = null;
+      this.entities = [];
       this.dayTime = 45;
       this.mode = 'menu';
     }
@@ -112,13 +104,30 @@
         gameMode: config.gameMode === 'creative' ? 'creative' : 'survival',
         difficulty: config.difficulty || 'normal',
         village: config.village !== false,
+        spawnAtVillage: !!config.spawnAtVillage,
         nightCycleSec: DAY_CYCLE_SEC,
         createdAt: Date.now(),
       };
       this.overworld = MC.generateOverworld(seed, { village: this.worldMeta.village });
       this.netherie = MC.generateNetherie(seed);
       this.activeDim = 'overworld';
-      const sp = this.overworld.spawn;
+
+      // Hayatta Kalma modunda her zaman köyde doğma: rastgele biyom/konum seç!
+      let sp = this.overworld.spawn;
+      if (this.worldMeta.gameMode === 'survival' && !this.worldMeta.spawnAtVillage) {
+        const sNum = MC.hashSeed(seed + '_spawn');
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const rx = Math.round((((sNum + attempt * 9301) % 900) - 450));
+          const rz = Math.round((((sNum + attempt * 49297 + 1234) % 900) - 450));
+          if (Math.hypot(rx, rz) < 90) continue; // Köyden uzakta başla
+          const sy = this.overworld.findSurfaceY(rx, rz);
+          const ground = this.overworld.get(rx, sy, rz);
+          if (ground !== MC.B.WATER && ground !== MC.B.LAVA && ground !== MC.B.AIR) {
+            sp = { x: rx + 0.5, y: sy + 1.15, z: rz + 0.5 };
+            break;
+          }
+        }
+      }
       this.renderer.rebuildInitialChunks(this.overworld, sp.x, sp.z, 3);
 
       this.player = {
@@ -176,7 +185,10 @@
       this.mode = 'playing';
       this.saveCurrentWorld();
       this.ui.onEnterGame?.(this);
-      this.toast(`🌍 2048×2048 (±1024 blok) dünya hazır! ${this.worldMeta.gameMode === 'creative' ? 'Yaratıcı Mod aktif.' : '4 Odunla (E) Çalışma Masası yap!'}`);
+      const spBiome = this.world.getBiomeAt(sp.x, sp.z).name;
+      this.toast(this.worldMeta.gameMode === 'creative'
+        ? '✨ Yaratıcı Mod hazır! E tuşuna basıp TÜM eşyaları alabilirsin!'
+        : `🌍 Doğduğun yer: ${spBiome} (X:${Math.floor(sp.x)} Z:${Math.floor(sp.z)}) — 4 Odunla (E) Çalışma Masası yap!`);
       this.requestLock();
     }
 
@@ -529,10 +541,20 @@
       if (best.hp <= 0) {
         best.dead = true;
         const def = MC.MOB_DEFS[best.type];
-        if (def && def.drop) { MC.addItem(this.player.slots, def.drop, 1, 64); this.toast(`${def.name} yenildi! +1 ${MC.getName(def.drop)}`); }
+        if (best.type === 'iron_golem') {
+          // Demir Golem ölünce: 8 Demir Külçesi + 1 Gül (Gelincik)!
+          MC.addItem(this.player.slots, 'iron_ingot', 8, 64);
+          MC.addItem(this.player.slots, MC.blockItemId(MC.B.FLOWER_RED), 1, 64);
+          this.toast('🤖 Demir Golem yenildi! +8 Demir Külçesi ve +1 Gül!');
+        } else if (def && def.drop) {
+          MC.addItem(this.player.slots, def.drop, 1, 64);
+          this.toast(`${def.name} yenildi! +1 ${MC.getName(def.drop)}`);
+        }
         if (best.type === 'zombie' && Math.random() < 0.35) MC.addItem(this.player.slots, 'raw_beef', 1, 64);
         this.addXp(def?.hostile ? 5 : 2);
         this.ui.onHudUpdate?.(this);
+      } else if (best.type === 'iron_golem') {
+        best.angryPlayer = true;
       }
       return true;
     }
@@ -899,7 +921,15 @@
         const dx = p.x - e.x, dz = p.z - e.z;
         const dist = Math.hypot(dx, dz);
         if (def.guardian) {
-          // Demir golem Steve'e saldırmaz
+          if (e.angryPlayer && !peaceful && dist < 18 && this.mode === 'playing') {
+            e.yaw = Math.atan2(-dx, -dz);
+            e.vx = (dx / Math.max(0.1, dist)) * def.speed;
+            e.vz = (dz / Math.max(0.1, dist)) * def.speed;
+            if (dist < 2.0 && e.attackCd <= 0) {
+              e.attackCd = 1.25; e.swingTimer = 0.35;
+              this.damagePlayer(6, '🤖 Demir Golem karşılık verdi!');
+            }
+          }
         } else if (def.hostile && !peaceful && dist < 24 && this.mode === 'playing') {
           e.yaw = Math.atan2(-dx, -dz);
           if (e.type === 'enderman') {
@@ -1064,6 +1094,13 @@
         } else {
           eyeX = this.player.x; eyeY = this.player.y + EYE_HEIGHT; eyeZ = this.player.z;
           yaw = this.player.yaw; pitch = this.player.pitch;
+        }
+
+        if (this.mode === 'menu' || !this.world) {
+          // Ana menüde arka planda köy olmasın — sadece temiz atmosferik Minecraft ekranı!
+          this.renderer.beginFrame(0, 60, 0, 0, 0, [0.1, 0.14, 0.18], 0.5, 40, 100, 72);
+          requestAnimationFrame(tick);
+          return;
         }
 
         // Dinamik meşale / ışık taşı / lav ışıklarını güncelle

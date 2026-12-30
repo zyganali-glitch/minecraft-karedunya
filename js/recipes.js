@@ -101,6 +101,15 @@
       req: { [bi(B.GLASS)]: 2, iron_ingot: 4, [bi(B.PLANKS)]: 2 },
       desc: 'Bilgi ekranı, harita, tarifler ve Steve boyama!',
     },
+    // --- MODERN MUTFAK & MOBİLYA ---
+    { id: 'fridge', name: 'Buzdolabı', category: 'mobilya', out: { id: bi(B.FRIDGE), count: 1 }, req: { iron_ingot: 4, [bi(B.GLASS)]: 1 }, desc: 'Modern çelik buzdolabı (depo).' },
+    { id: 'oven_modern', name: 'Modern Ocak', category: 'mobilya', out: { id: bi(B.OVEN_MODERN), count: 1 }, req: { iron_ingot: 3, coal: 2 }, desc: 'Yemek pişirmek için camlı modern ocak.' },
+    { id: 'sink_modern', name: 'Modern Lavabo', category: 'mobilya', out: { id: bi(B.SINK_MODERN), count: 1 }, req: { iron_ingot: 2, [bi(B.STONE)]: 2 }, desc: 'Mermer mutfak lavabosu.' },
+    { id: 'counter', name: 'Mutfak Tezgahı', category: 'mobilya', out: { id: bi(B.COUNTER), count: 2 }, req: { [bi(B.PLANKS)]: 2, [bi(B.STONE)]: 2 }, desc: 'Modern mermer üstlü dolap.' },
+    { id: 'sofa', name: 'Modern Koltuk', category: 'mobilya', out: { id: bi(B.SOFA), count: 1 }, req: { [bi(B.WOOL_BLUE)]: 2, [bi(B.PLANKS)]: 2 }, desc: 'Oturma odası koltuğu.' },
+    { id: 'table_modern', name: 'Yemek Masası', category: 'mobilya', out: { id: bi(B.TABLE_MODERN), count: 2 }, req: { [bi(B.PLANKS)]: 4, iron_ingot: 1 }, desc: 'Modern yemek masası.' },
+    { id: 'tv_modern', name: 'Modern TV', category: 'mobilya', out: { id: bi(B.TV_MODERN), count: 1 }, req: { [bi(B.GLASS)]: 2, iron_ingot: 2, [bi(B.PLANKS)]: 2 }, desc: 'Düz ekran televizyon.' },
+    { id: 'lamp_modern', name: 'Modern Lamba', category: 'mobilya', out: { id: bi(B.LAMP_MODERN), count: 2 }, req: { [bi(B.TORCH)]: 1, iron_ingot: 1, [bi(B.WOOL_WHITE)]: 1 }, desc: 'Gece odayı sıcak aydınlatır!' },
 
     // --- YAPI BLOKLARI ---
     {

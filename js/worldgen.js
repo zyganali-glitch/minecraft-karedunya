@@ -408,7 +408,7 @@
         for (let z = z0; z <= z1; z++) {
           for (let x = x0; x <= x1; x++) {
             const id = this.get(x, y, z);
-            if (id === B.TORCH || id === B.GLOWSTONE || id === B.PORTAL) {
+            if (id === B.TORCH || id === B.GLOWSTONE || id === B.PORTAL || id === B.LAMP_MODERN) {
               const d2 = (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 + (z + 0.5 - pz) ** 2;
               found.push({ x: x + 0.5, y: y + 0.5, z: z + 0.5, d2 });
             } else if (id === B.LAVA && (x + z) % 3 === 0) {
@@ -527,6 +527,9 @@
           w.set(hx + 5, hy, hz + 2, B.CRAFTING_TABLE);
           w.set(hx + 1, hy, hz + 5, B.BARREL);
           w.set(hx + 4, hy, hz + 4, B.BED_RED); // Kırmızı yatak!
+          w.set(hx + 3, hy, hz + 1, B.TV_MODERN); // Modern TV
+          w.set(hx + 3, hy, hz + 3, B.SOFA); // Modern koltuk
+          w.set(hx + 1, hy, hz + 4, B.LAMP_MODERN); // Modern lamba
           const ch = w.getContainer(hx + 5, hy, hz + 1);
           ch[0] = { id: bi(B.LOG), count: 16 }; ch[1] = { id: 'wood_axe', count: 1 }; ch[2] = { id: 'apple', count: 8 };
           ch[3] = { id: 'coal', count: 12 }; ch[4] = { id: 'iron_ingot', count: 6 }; ch[5] = { id: 'bread', count: 6 };
@@ -535,13 +538,15 @@
         },
       });
 
-      // Ev 2: Mutfak & Fırın Evi
+      // Ev 2: Modern Mutfak & Yemek Evi
       house(4, by, -10, 7, 7, 4, {
         brick: true, roofBlock: B.ROOF,
         furnish: (w, hx, hy, hz) => {
-          w.set(hx + 1, hy, hz + 1, B.KITCHEN);
-          w.set(hx + 2, hy, hz + 1, B.KITCHEN);
-          w.set(hx + 3, hy, hz + 1, B.FURNACE);
+          w.set(hx + 1, hy, hz + 1, B.FRIDGE);
+          w.set(hx + 2, hy, hz + 1, B.OVEN_MODERN);
+          w.set(hx + 3, hy, hz + 1, B.SINK_MODERN);
+          w.set(hx + 4, hy, hz + 1, B.COUNTER);
+          w.set(hx + 3, hy, hz + 3, B.TABLE_MODERN);
           w.set(hx + 5, hy, hz + 1, B.BARREL);
           w.set(hx + 5, hy, hz + 2, B.BARREL);
           w.set(hx + 1, hy, hz + 4, B.CHEST);

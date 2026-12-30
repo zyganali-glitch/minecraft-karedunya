@@ -62,9 +62,18 @@
     // Gerçek kapı & kırmızı yatak
     DOOR_OPEN: 49,
     BED_RED: 50,
+    // Modern mutfak eşyaları & mobilya (Modern Furniture)
+    FRIDGE: 51,
+    OVEN_MODERN: 52,
+    SINK_MODERN: 53,
+    COUNTER: 54,
+    SOFA: 55,
+    TABLE_MODERN: 56,
+    TV_MODERN: 57,
+    LAMP_MODERN: 58,
   };
 
-  // Doku atlasındaki 16x16 tile indeksleri (16 sütun x 5 satır = 80 tile)
+  // Doku atlasındaki 16x16 tile indeksleri (16 sütun x 6 satır = 96 tile)
   const T = {
     GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, COBBLESTONE: 4, SAND: 5, WATER: 6,
     LOG_SIDE: 7, LOG_TOP: 8, LEAVES: 9, PLANKS: 10, CRAFT_TOP: 11, CRAFT_SIDE: 12, CRAFT_FRONT: 13,
@@ -78,6 +87,10 @@
     SNOW_TOP: 54, SNOW_GRASS_SIDE: 55, ICE: 56, SANDSTONE_SIDE: 57, SANDSTONE_TOP: 58,
     CACTUS_SIDE: 59, CACTUS_TOP: 60, SPRUCE_LOG_SIDE: 61, SPRUCE_LOG_TOP: 62, SPRUCE_LEAVES: 63,
     DOOR_OPEN: 64, BED_TOP: 65, BED_SIDE: 66, BED_FRONT: 67,
+    FRIDGE_FRONT: 68, FRIDGE_SIDE: 69, OVEN_FRONT: 70, OVEN_TOP: 71,
+    SINK_TOP: 72, SINK_FRONT: 73, COUNTER_TOP: 74, COUNTER_FRONT: 75,
+    SOFA_TOP: 76, SOFA_FRONT: 77, TABLE_TOP: 78, TABLE_SIDE: 79,
+    TV_FRONT: 80, TV_SIDE: 81, LAMP_SIDE: 82, LAMP_TOP: 83,
   };
 
   const BLOCK_DEFS = {
@@ -125,6 +138,15 @@
     [B.DOOR_BLOCK]: { id: B.DOOR_BLOCK, key: 'door_block', name: 'Meşe Kapı (Kapalı)', solid: true, transparent: true, interact: 'door', hardness: 0.9, tool: 'axe', drop: B.DOOR_BLOCK, category: 'yapi', faces: { all: T.DOOR }, color: '#7a522a' },
     [B.DOOR_OPEN]: { id: B.DOOR_OPEN, key: 'door_open', name: 'Meşe Kapı (Açık)', solid: false, transparent: true, interact: 'door', hardness: 0.9, tool: 'axe', drop: B.DOOR_BLOCK, category: 'yapi', faces: { all: T.DOOR_OPEN }, color: '#7a522a' },
     [B.BED_RED]: { id: B.BED_RED, key: 'bed_red', name: 'Kırmızı Yatak', solid: true, transparent: false, interact: 'bed', halfHeight: true, hardness: 0.5, tool: 'axe', drop: B.BED_RED, category: 'islevsel', faces: { top: T.BED_TOP, bottom: T.PLANKS, front: T.BED_FRONT, side: T.BED_SIDE }, color: '#c92a2a' },
+    // Modern Mutfak & Mobilya
+    [B.FRIDGE]: { id: B.FRIDGE, key: 'fridge', name: 'Buzdolabı', solid: true, transparent: false, interact: 'chest', hardness: 1.2, tool: 'pickaxe', drop: B.FRIDGE, category: 'mobilya', faces: { top: T.FRIDGE_SIDE, bottom: T.FRIDGE_SIDE, front: T.FRIDGE_FRONT, side: T.FRIDGE_SIDE }, color: '#cfd8e3' },
+    [B.OVEN_MODERN]: { id: B.OVEN_MODERN, key: 'oven_modern', name: 'Modern Ocak', solid: true, transparent: false, interact: 'kitchen', hardness: 1.2, tool: 'pickaxe', drop: B.OVEN_MODERN, category: 'mobilya', faces: { top: T.OVEN_TOP, bottom: T.FRIDGE_SIDE, front: T.OVEN_FRONT, side: T.FRIDGE_SIDE }, color: '#334155' },
+    [B.SINK_MODERN]: { id: B.SINK_MODERN, key: 'sink_modern', name: 'Modern Lavabo', solid: true, transparent: false, hardness: 1.0, tool: 'pickaxe', drop: B.SINK_MODERN, category: 'mobilya', faces: { top: T.SINK_TOP, bottom: T.COUNTER_FRONT, front: T.SINK_FRONT, side: T.COUNTER_FRONT }, color: '#e2e8f0' },
+    [B.COUNTER]: { id: B.COUNTER, key: 'counter', name: 'Mutfak Tezgahı', solid: true, transparent: false, hardness: 1.0, tool: 'axe', drop: B.COUNTER, category: 'mobilya', faces: { top: T.COUNTER_TOP, bottom: T.COUNTER_FRONT, front: T.COUNTER_FRONT, side: T.COUNTER_FRONT }, color: '#f1f5f9' },
+    [B.SOFA]: { id: B.SOFA, key: 'sofa', name: 'Modern Koltuk', solid: true, transparent: false, halfHeight: true, hardness: 0.6, drop: B.SOFA, category: 'mobilya', faces: { top: T.SOFA_TOP, bottom: T.PLANKS, front: T.SOFA_FRONT, side: T.SOFA_FRONT }, color: '#475569' },
+    [B.TABLE_MODERN]: { id: B.TABLE_MODERN, key: 'table_modern', name: 'Yemek Masası', solid: true, transparent: false, hardness: 0.8, tool: 'axe', drop: B.TABLE_MODERN, category: 'mobilya', faces: { top: T.TABLE_TOP, bottom: T.PLANKS, front: T.TABLE_SIDE, side: T.TABLE_SIDE }, color: '#b48a54' },
+    [B.TV_MODERN]: { id: B.TV_MODERN, key: 'tv_modern', name: 'Modern TV', solid: true, transparent: false, interact: 'computer', hardness: 0.9, tool: 'pickaxe', drop: B.TV_MODERN, category: 'mobilya', faces: { top: T.FRIDGE_SIDE, bottom: T.TABLE_SIDE, front: T.TV_FRONT, side: T.TV_SIDE }, color: '#0f172a' },
+    [B.LAMP_MODERN]: { id: B.LAMP_MODERN, key: 'lamp_modern', name: 'Modern Lamba', solid: true, transparent: false, light: 15, hardness: 0.4, drop: B.LAMP_MODERN, category: 'mobilya', faces: { top: T.LAMP_TOP, bottom: T.TABLE_SIDE, front: T.LAMP_SIDE, side: T.LAMP_SIDE }, color: '#fef08a' },
     // Biyom blokları
     [B.SNOW_GRASS]: { id: B.SNOW_GRASS, key: 'snow_grass', name: 'Karlı Çimen', solid: true, transparent: false, hardness: 0.65, tool: 'shovel', drop: B.DIRT, category: 'dogal', faces: { top: T.SNOW_TOP, bottom: T.DIRT, side: T.SNOW_GRASS_SIDE }, color: '#eef6fb' },
     [B.SNOW]: { id: B.SNOW, key: 'snow', name: 'Kar Bloğu', solid: true, transparent: false, hardness: 0.4, tool: 'shovel', drop: B.SNOW, category: 'dogal', faces: { all: T.SNOW_TOP }, color: '#f4f9fc' },

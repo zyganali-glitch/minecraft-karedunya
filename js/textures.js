@@ -8,7 +8,7 @@
   const MC = (root.MC = root.MC || {});
   const TILE = 16;
   const COLS = 16;
-  const ROWS = 5;
+  const ROWS = 6;
 
   function hash(x, y, seed) {
     let n = (x * 374761393 + y * 668265263 + (seed || 0) * 1442695041) | 0;
@@ -602,6 +602,110 @@
       rect(ctx, ox, oy, 0, 10, 16, 3, '#9c6e3b');
       rect(ctx, ox, oy, 0, 13, 3, 3, '#6b4724');
       rect(ctx, ox, oy, 13, 13, 3, 3, '#6b4724');
+    }
+    // 68-69: Buzdolabı (Modern Çelik)
+    {
+      const [ox, oy] = pos(T.FRIDGE_FRONT);
+      fillNoise(ctx, ox, oy, '#dce3ec', 14, 68);
+      rect(ctx, ox, oy, 0, 0, 16, 1, '#94a3b8');
+      rect(ctx, ox, oy, 7, 0, 2, 16, '#475569'); // çift kapak çizgisi
+      rect(ctx, ox, oy, 5, 4, 1, 7, '#334155'); // sol kulp
+      rect(ctx, ox, oy, 10, 4, 1, 7, '#334155'); // sağ kulp
+      rect(ctx, ox, oy, 2, 5, 2, 4, '#1e293b'); // su sebili
+      rect(ctx, ox, oy, 2, 6, 2, 1, '#38bdf8');
+      fillNoise(ctx, ...pos(T.FRIDGE_SIDE), '#cbd5e1', 12, 69);
+    }
+    // 70-71: Modern Ocak / Fırın
+    {
+      const [ox, oy] = pos(T.OVEN_FRONT);
+      fillNoise(ctx, ox, oy, '#cbd5e1', 14, 70);
+      rect(ctx, ox, oy, 0, 0, 16, 2, '#1e293b');
+      rect(ctx, ox, oy, 2, 3, 12, 2, '#0f172a');
+      rect(ctx, ox, oy, 3, 3, 1, 1, '#ef4444');
+      rect(ctx, ox, oy, 6, 3, 1, 1, '#38bdf8');
+      rect(ctx, ox, oy, 10, 3, 3, 1, '#facc15');
+      rect(ctx, ox, oy, 2, 6, 12, 8, '#1e293b');
+      rect(ctx, ox, oy, 3, 7, 10, 5, '#334155');
+      rect(ctx, ox, oy, 4, 9, 8, 2, '#fb923c');
+      rect(ctx, ox, oy, 3, 6, 10, 1, '#e2e8f0');
+      const [tx, ty] = pos(T.OVEN_TOP);
+      rect(ctx, tx, ty, 0, 0, 16, 16, '#1e293b');
+      rect(ctx, tx, ty, 2, 2, 5, 5, '#0f172a'); rect(ctx, tx, ty, 3, 3, 3, 3, '#ef4444');
+      rect(ctx, tx, ty, 9, 2, 5, 5, '#0f172a'); rect(ctx, tx, ty, 10, 3, 3, 3, '#f97316');
+      rect(ctx, tx, ty, 2, 9, 5, 5, '#0f172a'); rect(ctx, tx, ty, 3, 10, 3, 3, '#f97316');
+      rect(ctx, tx, ty, 9, 9, 5, 5, '#0f172a'); rect(ctx, tx, ty, 10, 10, 3, 3, '#475569');
+    }
+    // 72-73: Modern Lavabo
+    {
+      const [ox, oy] = pos(T.SINK_TOP);
+      fillNoise(ctx, ox, oy, '#f1f5f9', 10, 72);
+      rect(ctx, ox, oy, 3, 3, 10, 10, '#cbd5e1');
+      rect(ctx, ox, oy, 4, 4, 8, 8, '#38bdf8');
+      rect(ctx, ox, oy, 7, 1, 2, 4, '#64748b');
+      rect(ctx, ox, oy, 6, 2, 4, 1, '#94a3b8');
+      const [fx, fy] = pos(T.SINK_FRONT);
+      fillNoise(ctx, fx, fy, '#475569', 12, 73);
+      rect(ctx, fx, fy, 0, 0, 16, 3, '#f8fafc');
+      rect(ctx, fx, fy, 1, 4, 6, 10, '#334155');
+      rect(ctx, fx, fy, 9, 4, 6, 10, '#334155');
+      rect(ctx, fx, fy, 6, 6, 1, 3, '#cbd5e1');
+      rect(ctx, fx, fy, 10, 6, 1, 3, '#cbd5e1');
+    }
+    // 74-75: Mutfak Tezgahı (Mermer + koyu dolap)
+    {
+      fillNoise(ctx, ...pos(T.COUNTER_TOP), '#f8fafc', 14, 74);
+      const [ox, oy] = pos(T.COUNTER_FRONT);
+      rect(ctx, ox, oy, 0, 0, 16, 3, '#f8fafc');
+      rect(ctx, ox, oy, 0, 3, 16, 13, '#334155');
+      rect(ctx, ox, oy, 1, 4, 6, 10, '#475569');
+      rect(ctx, ox, oy, 9, 4, 6, 10, '#475569');
+      rect(ctx, ox, oy, 2, 5, 4, 1, '#e2e8f0');
+      rect(ctx, ox, oy, 10, 5, 4, 1, '#e2e8f0');
+    }
+    // 76-77: Modern Koltuk
+    {
+      fillNoise(ctx, ...pos(T.SOFA_TOP), '#4f6d8a', 18, 76);
+      const [tx, ty] = pos(T.SOFA_TOP);
+      rect(ctx, tx, ty, 0, 0, 16, 3, '#334c66');
+      rect(ctx, tx, ty, 7, 3, 2, 13, '#334c66');
+      const [fx, fy] = pos(T.SOFA_FRONT);
+      ctx.clearRect(fx, fy, 16, 16);
+      rect(ctx, fx, fy, 0, 6, 16, 7, '#4f6d8a');
+      rect(ctx, fx, fy, 0, 13, 3, 3, '#5c3c22');
+      rect(ctx, fx, fy, 13, 13, 3, 3, '#5c3c22');
+      rect(ctx, fx, fy, 1, 7, 6, 4, '#6485a6');
+      rect(ctx, fx, fy, 9, 7, 6, 4, '#6485a6');
+    }
+    // 78-79: Yemek Masası
+    {
+      fillNoise(ctx, ...pos(T.TABLE_TOP), '#c49a64', 20, 78);
+      const [fx, fy] = pos(T.TABLE_SIDE);
+      ctx.clearRect(fx, fy, 16, 16);
+      rect(ctx, fx, fy, 0, 0, 16, 3, '#b48a54');
+      rect(ctx, fx, fy, 1, 3, 2, 13, '#1f2937');
+      rect(ctx, fx, fy, 13, 3, 2, 13, '#1f2937');
+    }
+    // 80-81: Modern TV
+    {
+      const [ox, oy] = pos(T.TV_FRONT);
+      rect(ctx, ox, oy, 0, 0, 16, 16, '#1e293b');
+      rect(ctx, ox, oy, 1, 1, 14, 9, '#0f172a');
+      rect(ctx, ox, oy, 2, 2, 12, 7, '#0284c7');
+      rect(ctx, ox, oy, 2, 6, 12, 3, '#16a34a');
+      rect(ctx, ox, oy, 5, 3, 2, 2, '#facc15');
+      rect(ctx, ox, oy, 0, 11, 16, 5, '#5c3c22');
+      rect(ctx, ox, oy, 6, 10, 4, 1, '#64748b');
+      rect(ctx, ox, oy, 13, 9, 1, 1, '#22c55e');
+      fillNoise(ctx, ...pos(T.TV_SIDE), '#1e293b', 10, 81);
+    }
+    // 82-83: Modern Lamba
+    {
+      const [ox, oy] = pos(T.LAMP_SIDE);
+      fillNoise(ctx, ox, oy, '#fef3c7', 16, 82);
+      rect(ctx, ox, oy, 0, 0, 16, 2, '#92400e');
+      rect(ctx, ox, oy, 0, 10, 16, 6, '#334155');
+      rect(ctx, ox, oy, 6, 10, 4, 6, '#e2e8f0');
+      fillNoise(ctx, ...pos(T.LAMP_TOP), '#fef08a', 20, 83);
     }
 
     return { canvas, cols: COLS, rows: ROWS, tileSize: TILE };

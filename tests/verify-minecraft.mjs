@@ -72,9 +72,11 @@ test('2048x2048 (±1024 blok ileri) ChunkWorld streaming, köy, uzak koordinatla
   assert.equal(w.minZ, -1024);
   assert.equal(w.maxZ, 1024);
 
-  // Merkez köyde bilgisayar, mutfak, sandık, fıçı var mı?
+  // Merkez köyde bilgisayar, modern mutfak (buzdolabı), sandık, fıçı var mı?
   assert.equal(w.get(-10, 15, -9), blocks.B.COMPUTER);
-  assert.equal(w.get(5, 15, -9), blocks.B.KITCHEN);
+  assert.equal(w.get(5, 15, -9), blocks.B.FRIDGE);
+  assert.equal(w.get(6, 15, -9), blocks.B.OVEN_MODERN);
+  assert.equal(w.get(7, 15, -9), blocks.B.SINK_MODERN);
   assert.equal(w.get(2, 15, 2), blocks.B.CHEST);
   assert.equal(w.get(3, 15, 2), blocks.B.BARREL);
   assert.ok(w.villagerSpawns.length >= 2);
@@ -188,4 +190,16 @@ test('Gerçek 2-bloklu kapı, Kırmızı Yatak ve Demir Golem', () => {
   // Meydanda ve Ev 1 içinde kırmızı yatak var mı?
   assert.equal(w.get(4, 15, 2), B.BED_RED);
   assert.equal(w.get(-7, 15, -6), B.BED_RED);
+});
+
+test('Modern mutfak & mobilya blokları, tarifleri ve kataloğu', () => {
+  const { B, getCreativeCatalog } = blocks;
+  const cat = getCreativeCatalog();
+  for (const key of ['FRIDGE', 'OVEN_MODERN', 'SINK_MODERN', 'COUNTER', 'SOFA', 'TABLE_MODERN', 'TV_MODERN', 'LAMP_MODERN']) {
+    assert.ok(B[key] > 0, `${key} bloğu tanımlı olmalı`);
+    assert.ok(cat.includes(blocks.blockItemId(B[key])), `${key} yaratıcı katalogda olmalı`);
+  }
+  for (const rid of ['fridge', 'oven_modern', 'sink_modern', 'counter', 'sofa', 'table_modern', 'tv_modern', 'lamp_modern']) {
+    assert.ok(recipes.RECIPES.some((r) => r.id === rid), `${rid} tarifi olmalı`);
+  }
 });
