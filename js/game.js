@@ -526,7 +526,7 @@
       const dmg = (held && MC.getDef(held.id)?.damage) || 2;
       let best = null, bestDist = 3.8;
       for (const e of this.entities) {
-        if (e.dead || e.type === 'villager') continue;
+        if (e.dead) continue;
         const dx = e.x - ex, dy = (e.y + 0.9) - ey, dz = e.z - ez;
         const dist = Math.hypot(dx, dy, dz);
         if (dist > bestDist) continue;
@@ -549,12 +549,21 @@
         } else if (def && def.drop) {
           MC.addItem(this.player.slots, def.drop, 1, 64);
           this.toast(`${def.name} yenildi! +1 ${MC.getName(def.drop)}`);
+        } else {
+          this.toast(`${def.name} yenildi!`);
         }
         if (best.type === 'zombie' && Math.random() < 0.35) MC.addItem(this.player.slots, 'raw_beef', 1, 64);
         this.addXp(def?.hostile ? 5 : 2);
         this.ui.onHudUpdate?.(this);
       } else if (best.type === 'iron_golem') {
         best.angryPlayer = true;
+      } else if (best.type === 'villager') {
+        // Köylüye vurunca yakındaki Demir Golem Steve'e kızar!
+        for (const g of this.entities) {
+          if (!g.dead && g.type === 'iron_golem' && Math.hypot(g.x - best.x, g.z - best.z) < 24) {
+            g.angryPlayer = true;
+          }
+        }
       }
       return true;
     }
@@ -857,7 +866,7 @@
 
       if (!peaceful) {
         this.spawnTimer -= dt;
-        const hostileCount = this.entities.filter((e) => !e.dead && e.type !== 'villager').length;
+        const hostileCount = this.entities.filter((e) => !e.dead && MC.MOB_DEFS[e.type]?.hostile).length;
         const maxHostile = night || this.activeDim === 'netherie' ? 10 : 0;
         if (this.spawnTimer <= 0 && hostileCount < maxHostile) {
           this.spawnTimer = 6.5;
@@ -960,14 +969,21 @@
               if (Math.random() < dt * 2.5) this.spawnParticles(e.x - 0.5, e.y + 1.2, e.z - 0.5, '#d966ff', 1);
             }
           } else if (e.type === 'creeper') {
-            if (dist < 2.8) {
+            // Creeper SADECE Hayatta Kalma modunda patlar, Yaratıcı modda patlamaz!
+            const canExplode = this.worldMeta?.gameMode === 'survival';
+            if (canExplode && dist < 2.8) {
               if (!e.hissed) { e.hissed = true; MC.sound.hiss(); }
               e.fuse += dt; e.vx = 0; e.vz = 0;
               if (e.fuse >= 1.45) { this.triggerCreeperExplosion(e); continue; }
             } else {
               e.fuse = Math.max(0, e.fuse - dt * 1.2);
               if (e.fuse <= 0) e.hissed = false;
-              e.vx = (dx / dist) * def.speed; e.vz = (dz / dist) * def.speed;
+              if (canExplode) {
+                e.vx = (dx / Math.max(0.1, dist)) * def.speed;
+                e.vz = (dz / Math.max(0.1, dist)) * def.speed;
+              } else {
+                e.vx *= 0.85; e.vz *= 0.85;
+              }
             }
           } else if (def.ranged) {
             if (dist > 8.5) { e.vx = (dx / dist) * def.speed; e.vz = (dz / dist) * def.speed; }
@@ -1029,6 +1045,7 @@
     }
 
     triggerCreeperExplosion(e) {
+      if (this.worldMeta?.gameMode !== 'survival') return;
       e.dead = true; MC.sound.explode();
       const bx = Math.floor(e.x), by = Math.floor(e.y), bz = Math.floor(e.z);
       this.spawnParticles(bx, by, bz, '#e5e7eb', 18);
