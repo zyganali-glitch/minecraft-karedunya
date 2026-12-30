@@ -177,6 +177,7 @@
       this.entities = this.overworld.villagerSpawns.map((p) => MC.createEntity('villager', p.x + 0.5, p.y, p.z + 0.5));
       if (this.worldMeta?.village) {
         this.entities.push(MC.createEntity('iron_golem', 0, this.overworld.findSurfaceY(0, 4) + 1, 4));
+        this.entities.push(MC.createEntity('iron_golem', 18, this.overworld.findSurfaceY(18, -14) + 1, -14));
         this.entities.push(MC.createEntity('sheep', -8, this.overworld.findSurfaceY(-8, 16) + 1, 16));
         this.entities.push(MC.createEntity('sheep', -6, this.overworld.findSurfaceY(-6, 18) + 1, 18));
         this.entities.push(MC.createEntity('cow', 9, this.overworld.findSurfaceY(9, 16) + 1, 16));
@@ -236,10 +237,14 @@
       this.entities = this.activeDim === 'overworld'
         ? this.overworld.villagerSpawns.map((p) => MC.createEntity('villager', p.x + 0.5, p.y, p.z + 0.5))
         : [];
+      if (this.activeDim === 'overworld' && this.worldMeta.village) {
+        this.entities.push(MC.createEntity('iron_golem', 0, this.overworld.findSurfaceY(0, 4) + 1, 4));
+        this.entities.push(MC.createEntity('iron_golem', 18, this.overworld.findSurfaceY(18, -14) + 1, -14));
+      }
       this.mode = 'playing';
       this.ui.onEnterGame?.(this);
       this.toast(`"${record.name}" yüklendi!`);
-      this.requestLock();
+      if (!('ontouchstart' in window) && this.mp?.role === 'offline') this.requestLock();
     }
 
     saveCurrentWorld() {
@@ -502,6 +507,19 @@
       const cy = Math.cos(this.player.yaw), sy = Math.sin(this.player.yaw);
       const cp = Math.cos(this.player.pitch), sp = Math.sin(this.player.pitch);
       return [-sy * cp, sp, -cy * cp];
+    }
+
+    hasLineOfSight(x1, y1, z1, x2, y2, z2) {
+      const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+      const dist = Math.hypot(dx, dy, dz);
+      const steps = Math.max(2, Math.ceil(dist / 0.4));
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        if (MC.isSolid(this.world.get(Math.floor(x1 + dx * t), Math.floor(y1 + dy * t), Math.floor(z1 + dz * t)))) {
+          return false;
+        }
+      }
+      return true;
     }
 
     raycastBlock() {
@@ -969,16 +987,17 @@
               if (Math.random() < dt * 2.5) this.spawnParticles(e.x - 0.5, e.y + 1.2, e.z - 0.5, '#d966ff', 1);
             }
           } else if (e.type === 'creeper') {
-            // Creeper SADECE Hayatta Kalma modunda patlar, Yaratıcı modda patlamaz!
+            // Creeper SADECE Hayatta Kalma modunda VE bizi gerçekten GÖRÜNCE patlar!
             const canExplode = this.worldMeta?.gameMode === 'survival';
-            if (canExplode && dist < 2.8) {
+            const seesPlayer = canExplode && this.hasLineOfSight(e.x, e.y + 1.4, e.z, p.x, p.y + EYE_HEIGHT - 0.2, p.z);
+            if (seesPlayer && dist < 2.8) {
               if (!e.hissed) { e.hissed = true; MC.sound.hiss(); }
               e.fuse += dt; e.vx = 0; e.vz = 0;
               if (e.fuse >= 1.45) { this.triggerCreeperExplosion(e); continue; }
             } else {
               e.fuse = Math.max(0, e.fuse - dt * 1.2);
               if (e.fuse <= 0) e.hissed = false;
-              if (canExplode) {
+              if (seesPlayer) {
                 e.vx = (dx / Math.max(0.1, dist)) * def.speed;
                 e.vz = (dz / Math.max(0.1, dist)) * def.speed;
               } else {

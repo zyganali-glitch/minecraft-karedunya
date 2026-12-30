@@ -503,10 +503,14 @@
         if (opts.furnish) opts.furnish(this, x0, y0 + 1, z0);
       };
 
-      flat(-15, -14, 32, 30);
-      // Yollar
-      for (let x = -13; x <= 14; x++) for (let z = -1; z <= 1; z++) this.set(x, by, z, B.PATH);
-      for (let z = -11; z <= 13; z++) for (let x = -1; x <= 1; x++) this.set(x, by, z, B.PATH);
+      flat(-24, -22, 52, 46);
+      // Geniş köy yolları (büyük köy!)
+      for (let x = -22; x <= 25; x++) for (let z = -1; z <= 1; z++) this.set(x, by, z, B.PATH);
+      for (let z = -20; z <= 21; z++) for (let x = -1; x <= 1; x++) this.set(x, by, z, B.PATH);
+      for (let x = -20; x <= 20; x++) {
+        this.set(x, by, -12, B.PATH);
+        this.set(x, by, 12, B.PATH);
+      }
       // Kuyu
       for (let x = -1; x <= 1; x++) {
         for (let z = -1; z <= 1; z++) {
@@ -568,6 +572,80 @@
         },
       });
 
+      // Ev 4: DEMİRCİ DÜKKANI (Blacksmith — taş duvar, lav ocağı, 2 fırın, zengin sandık!)
+      house(14, by, -19, 8, 7, 4, {
+        brick: false, roofBlock: B.COBBLESTONE,
+        furnish: (w, hx, hy, hz) => {
+          // Dış duvarları kırıktaşa çevir
+          for (let y = hy; y < hy + 4; y++) {
+            for (let x = hx; x < hx + 8; x++) {
+              for (let z = hz; z < hz + 7; z++) {
+                if ((x === hx || x === hx + 7 || z === hz || z === hz + 6) && w.get(x, y, z) === B.PLANKS) {
+                  w.set(x, y, z, B.COBBLESTONE);
+                }
+              }
+            }
+          }
+          // Lav ocağı (taş çevrili güvenli demirci ateşi!)
+          w.set(hx + 1, hy, hz + 1, B.COBBLESTONE);
+          w.set(hx + 2, hy, hz + 1, B.LAVA);
+          w.set(hx + 3, hy, hz + 1, B.COBBLESTONE);
+          w.set(hx + 1, hy + 1, hz + 1, B.COBBLESTONE);
+          w.set(hx + 3, hy + 1, hz + 1, B.COBBLESTONE);
+          // Fırınlar & Çalışma Masası & Demirci Sandığı
+          w.set(hx + 5, hy, hz + 1, B.FURNACE);
+          w.set(hx + 6, hy, hz + 1, B.FURNACE);
+          w.set(hx + 6, hy, hz + 3, B.CRAFTING_TABLE);
+          w.set(hx + 5, hy, hz + 5, B.CHEST);
+          const ch = w.getContainer(hx + 5, hy, hz + 5);
+          ch[0] = { id: 'iron_ingot', count: 14 };
+          ch[1] = { id: 'diamond', count: 6 };
+          ch[2] = { id: 'iron_sword', count: 1 };
+          ch[3] = { id: 'iron_pickaxe', count: 1 };
+          ch[4] = { id: 'iron_axe', count: 1 };
+          ch[5] = { id: 'iron_chestplate', count: 1 };
+          ch[6] = { id: 'gold_ingot', count: 8 };
+          ch[7] = { id: bi(B.OBSIDIAN), count: 8 };
+          w.stats.blacksmith = 1;
+        },
+      });
+
+      // Ev 5: Köy Kütüphanesi (Kitaplıklar + Yemek Masası + Modern Lamba)
+      house(-21, by, -19, 8, 7, 4, {
+        brick: false, roofBlock: B.ROOF,
+        furnish: (w, hx, hy, hz) => {
+          for (let x = hx + 1; x <= hx + 6; x++) w.set(x, hy, hz + 1, B.BOOKSHELF);
+          for (let x = hx + 1; x <= hx + 6; x++) w.set(x, hy + 1, hz + 1, B.BOOKSHELF);
+          w.set(hx + 3, hy, hz + 4, B.TABLE_MODERN);
+          w.set(hx + 4, hy, hz + 4, B.TABLE_MODERN);
+          w.set(hx + 1, hy, hz + 5, B.LAMP_MODERN);
+          w.set(hx + 6, hy, hz + 5, B.CHEST);
+          const ch = w.getContainer(hx + 6, hy, hz + 5);
+          ch[0] = { id: 'bread', count: 8 };
+          ch[1] = { id: bi(B.TORCH), count: 16 };
+        },
+      });
+
+      // Ev 6 & Ev 7: Ek Köylü Evleri (köy artık çok büyük ve dolu!)
+      house(-21, by, 13, 6, 6, 4, {
+        doorNorth: true, brick: false, roofBlock: B.ROOF,
+        furnish: (w, hx, hy, hz) => {
+          w.set(hx + 1, hy, hz + 4, B.BED_RED);
+          w.set(hx + 4, hy, hz + 4, B.CHEST);
+          w.set(hx + 2, hy, hz + 4, B.BARREL);
+        },
+      });
+      house(14, by, 13, 7, 6, 4, {
+        doorNorth: true, brick: true, roofBlock: B.PLANKS,
+        furnish: (w, hx, hy, hz) => {
+          w.set(hx + 1, hy, hz + 4, B.BED_RED);
+          w.set(hx + 3, hy, hz + 4, B.SOFA);
+          w.set(hx + 5, hy, hz + 4, B.FRIDGE);
+          w.set(hx + 5, hy, hz + 3, B.LAMP_MODERN);
+        },
+      });
+      this.stats.villageHouses = 7;
+
       // Tarla
       for (let x = 4; x < 11; x++) {
         for (let z = 4; z < 10; z++) {
@@ -591,64 +669,43 @@
       plazaChest[2] = { id: 'iron_pickaxe', count: 1 };
       plazaChest[3] = { id: 'apple', count: 6 };
 
-      // ---------------- MADEN (Köyün Batısında, x=-16, z=0!) ----------------
-      // Ahşap maden kemeri & düz inen basamaklar + yeraltı cevher mağarası
-      for (let z = -2; z <= 2; z++) {
-        this.set(-15, by, z, B.COBBLESTONE);
-        for (let y = by + 1; y <= by + 3; y++) {
-          if (Math.abs(z) === 2) this.set(-15, y, z, B.LOG);
-          else if (y === by + 3) this.set(-15, y, z, B.LOG);
-          else this.set(-15, y, z, B.AIR);
+      // ---------------- DOĞAL DELİK / MAĞARA ÇUKURLARI (Yapay ahşap giriş YOK!) ----------------
+      const carveHole = (hx, hz, depth, rad) => {
+        for (let d = 0; d < depth; d++) {
+          const y = by - d;
+          const cx = hx + Math.round(Math.sin(d * 0.7));
+          const cz = hz + Math.round(Math.cos(d * 0.5));
+          for (let dx = -rad; dx <= rad; dx++) {
+            for (let dz = -rad; dz <= rad; dz++) {
+              if (dx * dx + dz * dz <= rad * rad + (d % 2)) {
+                this.set(cx + dx, y, cz + dz, B.AIR);
+                // Delik duvarlarında doğal cevher açığa çıkar!
+                if (d >= 3 && Math.abs(dx) === rad && dz === 0) {
+                  const ore = d > 6 ? B.DIAMOND_ORE : d > 4 ? B.GOLD_ORE : d > 2 ? B.IRON_ORE : B.COAL_ORE;
+                  this.set(cx + dx + Math.sign(dx), y, cz + dz, ore);
+                  this.stats.mineOres++;
+                }
+              }
+            }
+          }
+        }
+      };
+      // Köy çevresinde birkaç doğal delik / mağara açıklığı
+      carveHole(-28, 0, 8, 2);
+      carveHole(-31, 6, 7, 2);
+      carveHole(28, 12, 8, 2);
+      carveHole(5, -26, 7, 2);
+      carveHole(-12, 26, 6, 1);
+      // Yeraltında küçük doğal cevher boşluğu
+      for (let x = -32; x <= -26; x++) {
+        for (let z = -3; z <= 3; z++) {
+          for (let y = 6; y <= 9; y++) this.set(x, y, z, B.AIR);
         }
       }
-      this.set(-14, by + 2, -2, B.TORCH);
-      this.set(-14, by + 2, 2, B.TORCH);
-
-      // Merdivenli maden koridoru (x = -16 .. -24, y = 14 -> 6)
-      for (let step = 0; step < 9; step++) {
-        const mx = -16 - step;
-        const floorY = by - step;
-        for (let z = -1; z <= 1; z++) {
-          this.set(mx, floorY, z, B.COBBLESTONE);
-          for (let y = floorY + 1; y <= floorY + 4; y++) this.set(mx, y, z, B.AIR);
-        }
-        // Destek direkleri ve arada loş meşale
-        if (step % 3 === 0) {
-          this.set(mx, floorY + 1, -2, B.LOG);
-          this.set(mx, floorY + 2, -2, B.LOG);
-          this.set(mx, floorY + 1, 2, B.LOG);
-          this.set(mx, floorY + 2, 2, B.LOG);
-          this.set(mx, floorY + 2, 0, B.AIR);
-        }
-      }
-
-      // Yeraltı Maden Odası (x = -33 .. -25, y = 5..10, z = -5..5) — Kömür, Demir, Altın, Elmas!
-      for (let x = -33; x <= -25; x++) {
-        for (let z = -5; z <= 5; z++) {
-          this.set(x, 5, z, B.STONE);
-          for (let y = 6; y <= 10; y++) this.set(x, y, z, B.AIR);
-          this.set(x, 11, z, B.STONE);
-        }
-      }
-      // Duvarlarda zengin cevher damarları
-      const oreList = [
-        [-27, 7, -6, B.COAL_ORE], [-28, 7, -6, B.COAL_ORE], [-29, 8, -6, B.IRON_ORE], [-30, 7, -6, B.IRON_ORE],
-        [-31, 7, -6, B.GOLD_ORE], [-32, 7, -6, B.DIAMOND_ORE],
-        [-27, 7, 6, B.COAL_ORE], [-29, 7, 6, B.IRON_ORE], [-31, 7, 6, B.GOLD_ORE], [-32, 8, 6, B.DIAMOND_ORE],
-        [-34, 7, -2, B.DIAMOND_ORE], [-34, 7, -1, B.DIAMOND_ORE], [-34, 7, 0, B.GOLD_ORE],
-        [-34, 7, 1, B.IRON_ORE], [-34, 7, 2, B.IRON_ORE], [-34, 8, 0, B.COAL_ORE],
-      ];
-      for (const [ox, oy, oz, oid] of oreList) { this.set(ox, oy, oz, oid); this.stats.mineOres++; }
-      // Maden sandığı (kazma & meşale)
-      this.set(-26, 6, -4, B.CHEST);
-      const mineChest = this.getContainer(-26, 6, -4);
-      mineChest[0] = { id: 'iron_pickaxe', count: 1 };
-      mineChest[1] = { id: bi(B.TORCH), count: 16 };
-      mineChest[2] = { id: 'coal', count: 10 };
-      mineChest[3] = { id: 'apple', count: 6 };
-      // Maden içi loş rehber meşalesi
-      this.set(-25, 8, 0, B.TORCH);
-      this.minePos = { x: -16, y: by + 1, z: 0 };
+      this.set(-29, 7, -4, B.IRON_ORE); this.set(-30, 7, -4, B.COAL_ORE);
+      this.set(-31, 7, 4, B.GOLD_ORE); this.set(-32, 7, 0, B.DIAMOND_ORE);
+      this.stats.mineOres += 4;
+      this.minePos = { x: -28, y: by + 1, z: 0 };
 
       // Obsidyen Portal (köy doğusunda!)
       const px = 13, pz = -1;
@@ -666,6 +723,9 @@
         { x: -4, y: by + 1, z: -2 },
         { x: 4, y: by + 1, z: -2 },
         { x: -3, y: by + 1, z: 5 },
+        { x: 16, y: by + 1, z: -10 },
+        { x: -16, y: by + 1, z: -10 },
+        { x: 15, y: by + 1, z: 10 },
       ];
       this.spawn = { x: 0.5, y: by + 1.1, z: 11.5 };
       this._suppressDelta = false;

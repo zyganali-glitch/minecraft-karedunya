@@ -65,6 +65,50 @@
       if (!wrap) return;
       wrap.classList.toggle('hidden', !this.touchEnabled);
 
+      // Oksuz yuvarlak sanal Joystick (sol-alt)!
+      const stickBase = document.getElementById('touch-stick-base');
+      const stickKnob = document.getElementById('touch-stick-knob');
+      if (stickBase && stickKnob) {
+        let stickId = null;
+        const maxR = 38;
+        const clearStick = () => {
+          stickId = null;
+          stickKnob.style.transform = 'translate(0px, 0px)';
+          if (this.game) {
+            this.game.keys.delete('KeyW');
+            this.game.keys.delete('KeyS');
+            this.game.keys.delete('KeyA');
+            this.game.keys.delete('KeyD');
+          }
+        };
+        const updateStick = (clientX, clientY) => {
+          const rect = stickBase.getBoundingClientRect();
+          let dx = clientX - (rect.left + rect.width / 2);
+          let dy = clientY - (rect.top + rect.height / 2);
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+          stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          if (!this.game || this.game.mode !== 'playing') return;
+          const dead = 10;
+          if (dy < -dead) this.game.keys.add('KeyW'); else this.game.keys.delete('KeyW');
+          if (dy > dead) this.game.keys.add('KeyS'); else this.game.keys.delete('KeyS');
+          if (dx < -dead) this.game.keys.add('KeyA'); else this.game.keys.delete('KeyA');
+          if (dx > dead) this.game.keys.add('KeyD'); else this.game.keys.delete('KeyD');
+        };
+        stickBase.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          MC.sound.ensure();
+          stickId = e.pointerId;
+          stickBase.setPointerCapture?.(e.pointerId);
+          updateStick(e.clientX, e.clientY);
+        });
+        stickBase.addEventListener('pointermove', (e) => {
+          if (stickId === e.pointerId) { e.preventDefault(); updateStick(e.clientX, e.clientY); }
+        });
+        stickBase.addEventListener('pointerup', (e) => { if (stickId === e.pointerId) clearStick(); });
+        stickBase.addEventListener('pointercancel', clearStick);
+      }
+
       wrap.querySelectorAll('[data-key]').forEach((btn) => {
         const code = btn.dataset.key;
         const down = (e) => {
@@ -142,6 +186,7 @@
 
     attach(game) {
       this.game = game;
+      game.uiRef = this;
       if (game.mp) {
         game.mp.onChange = () => {
           const btn = document.getElementById('btn-hud-mp');
@@ -351,6 +396,8 @@
         .join('') || '<div style="font-size:12px;color:#94a3b8;">Henüz mesaj yok.</div>';
 
       const statusCol = mp.status === 'connected' ? '#4ade80' : mp.status === 'error' ? '#f87171' : '#facc15';
+      const vote = mp.getReadyStats ? mp.getReadyStats() : { ready: 0, total: 1 };
+      const allReady = vote.ready >= vote.total && vote.total >= 1;
       card.innerHTML = `
         <div class="mc-header">
           <h2>🌐 Çoklu Oyna (Davet / Oda Kodu)</h2>
@@ -359,7 +406,7 @@
         <div class="form-grid">
           <div class="field">
             <label>Oyuncu Adın</label>
-            <input class="mc-input" id="mp-name" value="${playerName}" maxlength="14" />
+            <input class="mc-input" id="mp-name" type="text" inputmode="text" autocomplete="off" value="${playerName}" maxlength="14" />
           </div>
           ${mp.statusText ? `<div class="info-note" style="border-left-color:${statusCol};">Durum: <b>${mp.statusText}</b></div>` : ''}
           ${mp.status === 'connected' ? `
@@ -372,18 +419,25 @@
               </div>
               <div style="margin-top:8px;font-size:12px;color:#cbd5e1;">Bağlı Oyuncular (${mp.getPlayerCount()}):</div>
               <div style="display:grid;gap:4px;margin-top:4px;">
-                <div style="padding:4px 8px;background:#1d2129;border-radius:3px;font-size:13px;">⭐ <b>${playerName}</b> (Sen${mp.role === 'host' ? ' - Kurucu' : ''})</div>
-                ${peerItems}
+                <div style="padding:4px 8px;background:#1d2129;border-radius:3px;font-size:13px;">⭐ <b>${playerName}</b> (Sen${mp.role === 'host' ? ' - Kurucu' : ''}) ${mp.myReady ? '✅' : '⏳'}</div>
+                ${Array.from(mp.peers.values()).map((p) => `<div style="padding:4px 8px;background:#1d2129;border-radius:3px;font-size:13px;">🟩 <b>${p.name}</b> <span style="color:#94a3b8;">(${Math.floor(p.x)}, ${Math.floor(p.y)}, ${Math.floor(p.z)})</span> ${mp.readyMap?.get(p.id) ? '✅' : '⏳'}</div>`).join('')}
               </div>
               <div style="margin-top:10px;background:#11151d;padding:8px;border-radius:3px;max-height:90px;overflow-y:auto;">${chatHtml}</div>
               <div style="display:flex;gap:6px;margin-top:6px;">
-                <input class="mc-input" id="mp-chat-in" placeholder="Kısa mesaj yaz..." maxlength="120" style="flex:1;" />
+                <input class="mc-input" id="mp-chat-in" type="text" inputmode="text" autocomplete="off" placeholder="Kısa mesaj yaz..." maxlength="120" style="flex:1;" />
                 <button class="mc-btn small" id="mp-chat-send">Gönder</button>
               </div>
-              <div style="display:flex;gap:6px;margin-top:10px;">
-                ${g.worldMeta ? '<button class="mc-btn primary small" id="mp-play">▶ Dünyaya Dön</button>' : ''}
+              <div style="display:flex;gap:6px;margin-top:8px;">
                 <button class="mc-btn danger small" id="mp-leave">🚪 Odadan Ayrıl</button>
               </div>
+            </div>
+            <!-- EN ALTA: Oylama Alanı + Büyük Başlat Düğmesi! -->
+            <div style="background:#1e293b;border:2px solid ${allReady ? '#4ade80' : '#facc15'};padding:10px;border-radius:4px;display:grid;gap:8px;margin-top:4px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:13px;font-weight:800;">🗳 Başlama Oylaması: ${vote.ready}/${vote.total} Hazır</span>
+                <button class="mc-btn small ${mp.myReady ? 'primary' : ''}" id="mp-vote">${mp.myReady ? '✅ Hazırım!' : '☐ Hazır Oyu Ver'}</button>
+              </div>
+              <button class="mc-btn primary" id="mp-start" style="font-size:17px;padding:13px;">${mp.role === 'host' ? '▶ Oyunu Başlat (Herkesi Aynı Dünyaya Al!)' : '▶ Dünyaya Gir'}</button>
             </div>
           ` : `
             <div style="display:grid;gap:10px;">
@@ -391,12 +445,12 @@
               <div class="field">
                 <label>Arkadaşının Oda Kodu</label>
                 <div style="display:flex;gap:6px;">
-                  <input class="mc-input" id="mp-code" placeholder="Örn: AB12CD" value="${this._mpPrefill}" maxlength="8" style="text-transform:uppercase;" />
+                  <input class="mc-input" id="mp-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="Örn: AB12CD" value="${this._mpPrefill}" maxlength="8" style="text-transform:uppercase;" />
                   <button class="mc-btn" id="mp-join" style="white-space:nowrap;">Katıl →</button>
                 </div>
               </div>
             </div>
-            <div class="info-note">Davetiye usulü, şifresiz ve ücretsizdir! Kurucu arkadaşın tarayıcıyı açık tuttuğu sürece aynı köyde birbirinizin <b>Steve</b>'ini görüp birlikte blok kırıp koyabilirsiniz.</div>
+            <div class="info-note">Davetiye usulü, şifresiz ve ücretsizdir! Kurucu arkadaşın odasını açtığında otomatik aynı dünyaya ve yan yana doğarsınız.</div>
           `}
         </div>
       `;
@@ -428,8 +482,13 @@
       if (leaveBtn) {
         leaveBtn.onclick = () => { mp.disconnect(); this._renderMultiplayer(); };
       }
-      const playBtn = card.querySelector('#mp-play');
-      if (playBtn) playBtn.onclick = () => this.closeModal();
+      const voteBtn = card.querySelector('#mp-vote');
+      if (voteBtn) voteBtn.onclick = () => mp.toggleReady();
+      const startBtn = card.querySelector('#mp-start');
+      if (startBtn) startBtn.onclick = () => {
+        if (mp.role === 'host') mp.startGameTogether();
+        else this.closeModal();
+      };
       const sendBtn = card.querySelector('#mp-chat-send');
       if (sendBtn) {
         const send = () => {

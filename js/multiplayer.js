@@ -11,6 +11,13 @@
   const PEER_PREFIX = 'karedunya-mc-';
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const PEERJS_CDN = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  const ICE_CONFIG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:global.stun.twilio.com:3478' },
+    ],
+  };
 
   function makeRoomCode() {
     let out = '';
@@ -72,8 +79,56 @@
       this.clients = new Map(); // peerId -> conn
       this.peers = new Map(); // id -> { id, name, x, y, z, yaw, walkPhase, dim, skinColors, armor, heldItemId }
       this.chat = []; // { from, text, ts }
+      this.readyMap = new Map(); // peerId | 'me' -> boolean (Oylama: Hazırım!)
+      this.myReady = false;
+      this.worldJoined = false;
       this.sendTimer = 0;
       this.onChange = null;
+    }
+
+    getReadyStats() {
+      let ready = this.myReady ? 1 : 0;
+      const total = this.getPlayerCount();
+      for (const pid of this.peers.keys()) {
+        if (this.readyMap.get(pid)) ready++;
+      }
+      return { ready, total };
+    }
+
+    toggleReady() {
+      this.myReady = !this.myReady;
+      const msg = { type: 'ready', id: this.peer?.id || 'me', ready: this.myReady };
+      if (this.role === 'host') this._broadcast(msg);
+      else if (this.hostConn) try { this.hostConn.send(msg); } catch {}
+      this._pushChat('Oylama', `${this.game.skin?.name || 'Steve'} → ${this.myReady ? 'HAZIR ✅' : 'bekliyor...'}`);
+      this._notify();
+    }
+
+    startGameTogether() {
+      const g = this.game;
+      if (this.role === 'host') {
+        if (!g.worldMeta) {
+          g.createWorld({ name: `${g.skin.name}'in Ortak Dünyası`, gameMode: 'survival', difficulty: 'normal', village: true, spawnAtVillage: true });
+        }
+        this.worldJoined = true;
+        this._broadcast({
+          type: 'start_game',
+          hostId: this.peer?.id,
+          world: {
+            name: g.worldMeta.name,
+            seed: g.worldMeta.seed,
+            gameMode: g.worldMeta.gameMode,
+            difficulty: g.worldMeta.difficulty,
+            village: g.worldMeta.village,
+            dayTime: g.dayTime,
+            dayCount: g.dayCount,
+            deltas: Object.assign({}, g.overworld.exportDeltas(), g.netherie ? g.netherie.exportDeltas() : {}),
+          },
+          hostPose: this.getLocalPose(),
+        });
+      }
+      g.toast('🎮 Ortak dünya başladı! Arkadaşın hemen yanında.');
+      g.uiRef?.closeModal?.();
     }
 
     getInviteUrl() {
@@ -126,17 +181,20 @@
         MC.storage.saveSkin(g.skin);
       }
       if (!g.worldMeta) {
-        g.createWorld({ name: `${g.skin.name}'in Ortak Dünyası`, gameMode: 'survival', difficulty: 'normal', village: true });
+        g.createWorld({ name: `${g.skin.name}'in Ortak Dünyası`, gameMode: 'survival', difficulty: 'normal', village: true, spawnAtVillage: true });
+        // Oda ekranında kalsın ki "Başlat" ve "Oylama" alanını görsün!
+        g.setMode('modal');
       }
       this.status = 'connecting';
       this.statusText = 'Oda kuruluyor...';
+      this.myReady = true;
       this._notify();
 
       try {
         const Peer = await loadPeerJSLib();
         this.roomCode = makeRoomCode();
         this.role = 'host';
-        this.peer = new Peer(PEER_PREFIX + this.roomCode);
+        this.peer = new Peer(PEER_PREFIX + this.roomCode, { config: ICE_CONFIG });
 
         this.peer.on('open', () => {
           this.status = 'connected';
@@ -222,7 +280,7 @@
 
       try {
         const Peer = await loadPeerJSLib();
-        this.peer = new Peer();
+        this.peer = new Peer({ config: ICE_CONFIG });
 
         this.peer.on('open', () => {
           const conn = this.peer.connect(PEER_PREFIX + code, { reliable: true });
@@ -270,9 +328,13 @@
 
     _handleMessage(senderId, msg, isHost) {
       const g = this.game;
-      if (msg.type === 'welcome' && !isHost) {
-        // Misafir olarak host'un dünyasını birebir yükle
-        const wd = msg.world;
+      const enterHostWorld = (wd, hostPose, hostId, closeAfter) => {
+        if (!wd) return;
+        const hp = hostPose || { x: 0.5, y: 15.1, z: 11.5, dim: 'overworld', name: 'Kurucu' };
+        // Misafiri HER ZAMAN host'un yanına (2 blok ötesine) ve AYNI boyuta ışınla!
+        const spawnX = (typeof hp.x === 'number' ? hp.x : 0.5) + 2;
+        const spawnZ = (typeof hp.z === 'number' ? hp.z : 11.5);
+        const spawnDim = hp.dim === 'netherie' ? 'netherie' : 'overworld';
         g.loadWorld({
           id: 'mp_' + this.roomCode,
           name: `${wd.name} (Ortak)`,
@@ -283,18 +345,36 @@
           dayTime: wd.dayTime,
           dayCount: wd.dayCount,
           deltas: wd.deltas || {},
-          activeDim: 'overworld',
+          activeDim: spawnDim,
           player: {
-            x: g.overworld ? g.overworld.spawn.x : 0.5,
-            y: g.overworld ? g.overworld.spawn.y : 15.1,
-            z: g.overworld ? g.overworld.spawn.z : 11.5,
+            x: spawnX,
+            y: typeof hp.y === 'number' ? hp.y + 0.5 : 15.5,
+            z: spawnZ,
           },
         });
-        if (msg.hostPose) {
-          this.peers.set(msg.hostId, Object.assign({ id: msg.hostId }, msg.hostPose));
-          g.toast(`🌐 ${msg.hostPose.name}'in dünyasına katıldın!`);
-          this._pushChat('Sistem', `${msg.hostPose.name}'in odasına katıldın.`);
+        this.worldJoined = true;
+        if (hostPose && hostId) this.peers.set(hostId, Object.assign({ id: hostId }, hostPose));
+        if (!closeAfter) {
+          // Lobi ekranı açıksa kullanıcı "Başlat" diyene kadar modal kalsın
+          g.setMode('modal');
+        } else {
+          g.uiRef?.closeModal?.();
         }
+      };
+
+      if (msg.type === 'welcome' && !isHost) {
+        enterHostWorld(msg.world, msg.hostPose, msg.hostId, false);
+        g.toast(`🌐 ${msg.hostPose?.name || 'Kurucu'}'nin dünyasına bağlandın!`);
+        this._pushChat('Sistem', `${msg.hostPose?.name || 'Kurucu'}'nin odasına katıldın (hazır ver!).`);
+        this._notify();
+      } else if (msg.type === 'start_game' && !isHost) {
+        enterHostWorld(msg.world, msg.hostPose, msg.hostId, true);
+        g.toast('🎮 Kurucu oyunu başlattı! Aynı dünyadasınız!');
+        this._notify();
+      } else if (msg.type === 'ready') {
+        const pid = isHost ? senderId : msg.id;
+        this.readyMap.set(pid, !!msg.ready);
+        if (isHost) this._broadcast({ type: 'ready', id: pid, ready: !!msg.ready }, senderId);
         this._notify();
       } else if (msg.type === 'hello' && isHost) {
         const pose = msg.pose || { name: 'Arkadaş', x: 0, y: 15, z: 10, yaw: 0, dim: 'overworld' };
@@ -375,6 +455,9 @@
       try { if (this.peer) this.peer.destroy(); } catch {}
       this.peer = null;
       this.peers.clear();
+      this.readyMap.clear();
+      this.myReady = false;
+      this.worldJoined = false;
       this.role = 'offline';
       this.status = 'idle';
       this.statusText = '';

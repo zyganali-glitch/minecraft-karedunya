@@ -141,7 +141,7 @@ test('Gece canavarları (Creeper, Zombi, Örümcek, İskelet, Enderman), sabah �
   assert.ok(blocks.ITEMS.ender_pearl.isPearl);
 });
 
-test('Maden odası, evlerde başlangıç meşalesi olmaması ve yer seviyesi istasyonları', () => {
+test('Büyük köy (Demirci + 7 ev + 6 köylü), doğal delik mağaralar ve evlerde başlangıç meşalesi olmaması', () => {
   const w = worldgen.generateOverworld('maden-test-1', { village: true });
   // Köy meydanında tırmanmadan yer seviyesinde (y=15) istasyonlar
   assert.equal(w.get(-3, 15, 2), blocks.B.CRAFTING_TABLE);
@@ -149,14 +149,17 @@ test('Maden odası, evlerde başlangıç meşalesi olmaması ve yer seviyesi ist
   assert.equal(w.get(-5, 15, 2), blocks.B.COMPUTER);
   assert.equal(w.get(2, 15, 2), blocks.B.CHEST);
   assert.equal(w.get(3, 15, 2), blocks.B.BARREL);
+  // Büyük köy kontrolü: en az 7 ev, Demirci (lav ocağı + sandık) ve 6 köylü
+  assert.ok(w.stats.villageHouses >= 7, `Büyük köyde en az 7 ev olmalı: ${w.stats.villageHouses}`);
+  assert.equal(w.stats.blacksmith, 1, 'Demirci dükkanı olmalı');
+  assert.equal(w.get(16, 15, -18), blocks.B.LAVA, 'Demircide lav ocağı olmalı');
+  assert.equal(w.get(19, 15, -14), blocks.B.CHEST, 'Demircide sandık olmalı');
+  assert.ok(w.villagerSpawns.length >= 6, 'Büyük köyde en az 6 köylü olmalı');
   // Ev 1 içinde varsayılan meşale yok (gece karanlık, oyuncu koyunca aydınlanır)
   assert.notEqual(w.get(-10, 17, -9), blocks.B.TORCH);
-  // Batıda maden odası ve cevherler var
-  assert.ok(w.stats.mineOres >= 10, `Maden cevherleri olmalı, bulundu: ${w.stats.mineOres}`);
-  assert.equal(w.get(-26, 6, -4), blocks.B.CHEST, 'Madende sandık olmalı');
-  // Dinamik meşale taraması çalışıyor
-  const lights = w.getNearbyLights(-14, 16, 0, 16);
-  assert.ok(lights.length >= 2, 'Maden girişindeki meşaleler ışık listesinde olmalı');
+  // Doğal delik/mağara cevherleri var ve yapay ahşap giriş yok
+  assert.ok(w.stats.mineOres >= 8, `Doğal mağara deliklerinde cevher olmalı, bulundu: ${w.stats.mineOres}`);
+  assert.notEqual(w.get(-15, 17, 0), blocks.B.LOG, 'Yapay ahşap maden kemeri olmamalı');
 });
 
 test('Çoklu oyuncu davetiye kodu ve link yardımcıları', () => {
